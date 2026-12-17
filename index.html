@@ -60,6 +60,7 @@
 <p class="hint">A FC média não revela os picos de esforço nem substitui dados contínuos de frequência cardíaca. Grupos com poucas sessões devem ser interpretados com cautela.</p>
 </section>
 <section id="performance" class="view">
+<p class="hint">Com “Todas as modalidades” selecionado, esta área usa apenas Bodyboard para evitar misturar modalidades diferentes. Ao selecionar uma modalidade específica, os indicadores passam a considerar essa modalidade.</p>
 <div class="metrics">
 <div class="metric"><div class="label">MÉDIA DE ONDAS / SESSÃO</div><div class="value" id="perfWavesSession">—</div><div class="sub" id="perfWavesSessionN">sessões com contagem</div></div>
 <div class="metric"><div class="label">ONDAS POR HORA</div><div class="value" id="perfWavesHour">—</div><div class="sub">produtividade horária agregada</div></div>
@@ -201,7 +202,7 @@ renderPerformance(rows);
 }
 
 function renderPerformance(rows){
- var eligible=rows.filter(function(r){return r.mode==='Bodyboard'&&r.duration>0;});
+ var selectedMode=el('mode').value; var eligible=rows.filter(function(r){return r.duration>0&&(selectedMode==='all'?r.mode==='Bodyboard':true);});
  function metrics(list){
   var waveRows=list.filter(function(r){return r.waves!==null&&r.waves>=0&&r.duration>0;});
   var strokeRows=list.filter(function(r){return r.strokes!==null&&r.strokes>=0&&r.waves!==null&&r.waves>0;});
