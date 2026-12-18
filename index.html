@@ -103,11 +103,10 @@
 <div class="metric"><div class="label">BRAÇADAS POR ONDA</div><div class="value" id="perfStrokesWave">—</div><div class="sub" id="perfStrokesN">registros com braçadas e ondas</div></div>
 <div class="metric"><div class="label">DESLOCAMENTO / ONDA</div><div class="value" id="perfDistanceWave">—</div><div class="sub" id="perfDistanceN">registros com deslocamento e ondas</div></div>
 </div>
-<div class="grid2">
+<article class="panel"><h3>Evolução anual da performance</h3><p class="hint">Acompanhe a produtividade ao longo dos anos. Ondas/hora considera somente 2024, 2025 e 2026; 2022 foi excluído porque a contagem de ondas era manual. Braçadas/onda continua usando os totais registrados. Os filtros de período, pico e modalidade são respeitados.</p><div id="perfYearlyRows" class="performance-charts"></div></article>
 <article class="panel"><h3>Desempenho por pico</h3><p class="hint">Cada praia é analisada separadamente. Indicadores calculados apenas com os registros disponíveis em cada métrica.</p><div id="perfSpotRows" class="performance-charts"></div></article>
 <article class="panel"><h3>Desempenho por prancha</h3><p class="hint">Comparação exploratória. As condições e os picos podem ser diferentes entre os equipamentos.</p><div id="perfBoardRows" class="performance-charts"></div></article>
-</div>
-<article class="panel"><h3>Evolução anual da performance</h3><p class="hint">Acompanhe a produtividade ao longo dos anos. Ondas/hora considera somente 2024, 2025 e 2026; 2022 foi excluído porque a contagem de ondas era manual. Braçadas/onda continua usando os totais registrados. Os filtros de período, pico e modalidade são respeitados.</p><div id="perfYearlyRows" class="performance-charts"></div></article>
+<article class="panel"><h3>Desempenho por nadadeira</h3><p class="hint">Comparação exploratória entre nadadeiras. Os resultados dependem também do pico, das condições do mar e da modalidade; só entram sessões com nadadeira identificada e dados disponíveis para cada indicador.</p><div id="perfFinRows" class="performance-charts"></div></article>
 <article class="panel"><h3>Como os indicadores são calculados</h3><p class="hint">Ondas/sessão = média das sessões com contagem. Ondas/hora = total de ondas dividido pelo tempo total das sessões com ondas e duração. Braçadas/onda = total de braçadas dividido pelo total de ondas nos registros que têm ambas as medidas. Deslocamento/onda = deslocamento total dividido pelo total de ondas nas sessões que têm as duas medidas e pelo menos uma onda. Os resultados respeitam os filtros ativos.</p><p class="hint">A comparação por equipamento não controla automaticamente pico e tamanho do mar; use-a como ponto de partida, não como prova de superioridade de uma prancha. Para altura de onda, as comparações continuam sendo feitas dentro de cada pico.</p></article>
 </section></div>
 <footer class="foot"><span>SURF LOG · OCEAN DARK · V1</span><span>Deslocamento/onda mantém a unidade registrada na planilha; não presumimos km.</span></footer></main>
@@ -381,8 +380,9 @@ function renderPerformance(rows){
    return '<div class="perf-metric-block"><div class="perf-metric-title"><span class="perf-key" style="background:'+def.color+'"></span>'+def.label+'</div>'+(rows||'<div class="perf-empty">Sem dados para este indicador.</div>')+'</div>';
   }).join('');
  }
- el('perfSpotRows').innerHTML=chartHtml(tableBy('spot'));
+ el('perfSpotRows').innerHTML=chartHtml(tableBy('spot').filter(function(x){return x.name!=='-'}));
  el('perfBoardRows').innerHTML=chartHtml(tableBy('board').filter(function(x){return x.name!=='-'}));
+ el('perfFinRows').innerHTML=chartHtml(tableBy('fin').filter(function(x){return x.name!=='-'}));
 
  // Evolução anual: médias ponderadas pelos totais disponíveis em cada ano.
  var yearly={};
