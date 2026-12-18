@@ -285,6 +285,10 @@ function gearCarousel(targetId,groupFn){
   if(r.waves!==null&&r.waves>=0){g.waves+=r.waves;g.waveSessions++;}
  });
  var ordered=Object.keys(groups).map(function(name){return {name:name,m:groups[name]};}).sort(function(a,b){return b.m.sessions-a.m.sessions});
+ if(targetId==='spotRanks'&&ordered.length>8){
+  var top=ordered.slice(0,8),rest=ordered.slice(8).reduce(function(acc,x){acc.sessions+=x.m.sessions;acc.seconds+=x.m.seconds;acc.waves+=x.m.waves;acc.waveSessions+=x.m.waveSessions;return acc;},{sessions:0,seconds:0,waves:0,waveSessions:0});
+  ordered=top.concat([{name:'Outros',m:rest}]);
+ }
  var metrics=[
   {key:'sessions',title:'Total de sessões',format:function(v){return Math.round(v).toLocaleString('pt-BR')}},
   {key:'seconds',title:'Total de horas',format:function(v){return Math.floor(v/3600).toLocaleString('pt-BR')}},
