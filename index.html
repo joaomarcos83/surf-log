@@ -202,7 +202,7 @@ recordHtml.push(extreme(dated,function(r){return r.fc!==null&&r.fc>0},function(r
 recordHtml.push(extreme(dated,function(r){return r.water!==null&&r.water>0},function(r){return r.water},true,'Água mais quente',function(v){return v.toFixed(1).replace('.',',')+' °C'}));
 recordHtml.push(extreme(dated,function(r){return r.water!==null&&r.water>0},function(r){return r.water},false,'Água mais fria',function(v){return v.toFixed(1).replace('.',',')+' °C'}));
 recordHtml.push(extreme(dated,function(r){return r.hasTime},function(r){return r.date.getHours()*60+r.date.getMinutes()},false,'Entrada mais cedo',function(v){return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')}));
-recordHtml.push(extreme(dated,function(r){return r.hasTime},function(r){return r.date.getHours()*60+r.date.getMinutes()},true,'Entrada mais tarde',function(v){return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')}));
+recordHtml.push(extreme(dated,function(r){return r.hasTime&&r.duration>0},function(r){return (r.date.getHours()*60+r.date.getMinutes()+r.duration/60)%1440},true,'Saída mais tarde',function(v){return String(Math.floor(v/60)).padStart(2,'0')+':'+String(Math.floor(v%60)).padStart(2,'0')}));
 function groupedRecord(label,groups,metric,format,periodLabel){
  var entries=Object.keys(groups).map(function(k){return {key:k,data:groups[k]}}).filter(function(x){return x.data.n>0});
  if(!entries.length)return '<div class="record-card"><div class="record-label">'+label+'</div><div class="record-empty">Sem dados suficientes.</div></div>';
