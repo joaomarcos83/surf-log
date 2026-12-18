@@ -201,6 +201,15 @@ recordHtml.push(extreme(dated,function(r){return r.fc!==null&&r.fc>0},function(r
 recordHtml.push(extreme(dated,function(r){return r.fc!==null&&r.fc>0},function(r){return r.fc},false,'Menor frequência cardíaca média',function(v){return Math.round(v)+' bpm'}));
 recordHtml.push(extreme(dated,function(r){return r.water!==null&&r.water>0},function(r){return r.water},true,'Água mais quente',function(v){return v.toFixed(1).replace('.',',')+' °C'}));
 recordHtml.push(extreme(dated,function(r){return r.water!==null&&r.water>0},function(r){return r.water},false,'Água mais fria',function(v){return v.toFixed(1).replace('.',',')+' °C'}));
+recordHtml.push(extreme(dated,function(r){return r.duration>0&&r.strokes!==null&&r.strokes>=0},function(r){return r.strokes/(r.duration/3600)},true,'Maior ritmo de braçadas',function(v){return Math.round(v).toLocaleString('pt-BR')+' braçadas/h'}));
+recordHtml.push(extreme(dated,function(r){return r.duration>0&&r.distance!==null&&r.distance>=0},function(r){return r.distance/(r.duration/3600)},true,'Maior deslocamento por hora',function(v){return v.toLocaleString('pt-BR',{maximumFractionDigits:2})+'* /h'}));
+recordHtml.push(extreme(dated,function(r){return r.waves>0&&r.distance!==null&&r.distance>=0},function(r){return r.distance/r.waves},true,'Maior deslocamento por onda',function(v){return v.toLocaleString('pt-BR',{maximumFractionDigits:3})+'* / onda'}));
+var waterBySpot={};
+dated.forEach(function(r){if(r.water!==null&&r.water>0){var k=r.spot||'Local não informado',g=waterBySpot[k]||(waterBySpot[k]={sum:0,n:0});g.sum+=r.water;g.n++;}});
+function waterDelta(r){var g=waterBySpot[r.spot||'Local não informado'];return g&&g.n>1?r.water-g.sum/g.n:null;}
+recordHtml.push(extreme(dated,function(r){return r.water!==null&&r.water>0&&waterDelta(r)!==null},waterDelta,true,'Água mais quente que a média do pico',function(v){return '+'+v.toFixed(1).replace('.',',')+' °C'}));
+recordHtml.push(extreme(dated,function(r){return r.water!==null&&r.water>0&&waterDelta(r)!==null},waterDelta,false,'Água mais fria que a média do pico',function(v){return v.toFixed(1).replace('.',',')+' °C'}));
+
 recordHtml.push(extreme(dated,function(r){return r.hasTime},function(r){return r.date.getHours()*60+r.date.getMinutes()},false,'Entrada mais cedo',function(v){return String(Math.floor(v/60)).padStart(2,'0')+':'+String(v%60).padStart(2,'0')}));
 recordHtml.push(extreme(dated,function(r){return r.hasTime&&r.duration>0},function(r){return (r.date.getHours()*60+r.date.getMinutes()+r.duration/60)%1440},true,'Saída mais tarde',function(v){return String(Math.floor(v/60)).padStart(2,'0')+':'+String(Math.floor(v%60)).padStart(2,'0')}));
 function groupedRecord(label,groups,metric,format,periodLabel){
