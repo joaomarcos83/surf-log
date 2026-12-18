@@ -284,19 +284,17 @@ function gearCarousel(targetId,groupFn){
   g.sessions++;g.seconds+=Math.max(0,r.duration||0);
   if(r.waves!==null&&r.waves>=0){g.waves+=r.waves;g.waveSessions++;}
  });
- var items=Object.keys(groups).map(function(name){return {name:name,m:groups[name]};});
+ var ordered=Object.keys(groups).map(function(name){return {name:name,m:groups[name]};}).sort(function(a,b){return b.m.sessions-a.m.sessions});
  var metrics=[
   {key:'sessions',title:'Total de sessões',format:function(v){return Math.round(v).toLocaleString('pt-BR')}},
-  {key:'seconds',title:'Total de horas',format:function(v){return (v/3600).toLocaleString('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1})+' h'}},
+  {key:'seconds',title:'Total de horas',format:function(v){return Math.floor(v/3600).toLocaleString('pt-BR')}},
   {key:'waves',title:'Total de ondas',format:function(v){return Math.round(v).toLocaleString('pt-BR')}}
  ];
  var slides=metrics.map(function(metric){
-  var ordered=items.slice().sort(function(a,b){return b.m[metric.key]-a.m[metric.key]});
   var max=Math.max(1,...ordered.map(function(x){return x.m[metric.key]}));
   var content=ordered.length?ordered.map(function(x){
    var v=x.m[metric.key],pct=Math.max(2,v/max*100);
-   var note=metric.key==='waves'?' <small class="muted">('+x.m.waveSessions+' sessões com contagem)</small>':'';
-   return '<div class="rank"><span class="name">'+esc(x.name)+note+'</span><span class="track"><span class="fill" style="display:block;width:'+pct.toFixed(1)+'%"></span></span><span class="num">'+metric.format(v)+'</span></div>';
+   return '<div class="rank"><span class="name">'+esc(x.name)+'</span><span class="track"><span class="fill" style="display:block;width:'+pct.toFixed(1)+'%"></span></span><span class="num">'+metric.format(v)+'</span></div>';
   }).join(''):'<p class="muted">Sem dados registrados.</p>';
   return '<div class="gear-carousel-slide"><div class="gear-carousel-title">'+metric.title+'</div>'+content+'</div>';
  }).join('');
