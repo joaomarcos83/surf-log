@@ -298,7 +298,7 @@ function gearCarousel(targetId,groupFn){
   }).join(''):'<p class="muted">Sem dados registrados.</p>';
   return '<div class="gear-carousel-slide"><div class="gear-carousel-title">'+metric.title+'</div>'+content+'</div>';
  }).join('');
- var html='<div class="gear-carousel" data-gear-carousel><div class="gear-carousel-head"><span class="gear-carousel-title">Deslize para comparar</span></div><div class="gear-carousel-track">'+slides+'</div></div>';
+ var html='<div class="gear-carousel" data-gear-carousel><div class="gear-carousel-track">'+slides+'</div></div>';
  var host=el(targetId);host.innerHTML=html;
  var root=host.querySelector('[data-gear-carousel]'),track=root.querySelector('.gear-carousel-track'),index=0,startX=null;
  function show(next){index=(next+3)%3;track.style.transform='translateX(-'+(index*100)+'%)';}
