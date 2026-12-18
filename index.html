@@ -83,16 +83,16 @@
 <div class="metric"><div class="label">MÉDIA DE ONDAS / SESSÃO</div><div class="value" id="perfWavesSession">—</div><div class="sub" id="perfWavesSessionN">sessões com contagem</div></div>
 <div class="metric"><div class="label">ONDAS POR HORA</div><div class="value" id="perfWavesHour">—</div><div class="sub">produtividade horária agregada</div></div>
 <div class="metric"><div class="label">BRAÇADAS POR ONDA</div><div class="value" id="perfStrokesWave">—</div><div class="sub" id="perfStrokesN">registros com braçadas e ondas</div></div>
-<div class="metric"><div class="label">DESLOCAMENTO / HORA</div><div class="value" id="perfDistanceHour">—</div><div class="sub">unidade conforme a planilha</div></div>
+<div class="metric"><div class="label">DESLOCAMENTO / ONDA</div><div class="value" id="perfDistanceWave">—</div><div class="sub" id="perfDistanceN">registros com deslocamento e ondas</div></div>
 </div>
 <div class="grid2">
 <article class="panel"><h3>Desempenho por pico</h3><p class="hint">Cada praia é analisada separadamente. Indicadores calculados apenas com os registros disponíveis em cada métrica.</p><div id="perfSpotRows" class="performance-charts"></div></article>
 <article class="panel"><h3>Desempenho por prancha</h3><p class="hint">Comparação exploratória. As condições e os picos podem ser diferentes entre os equipamentos.</p><div id="perfBoardRows" class="performance-charts"></div></article>
 </div>
 <article class="panel"><h3>Evolução anual da performance</h3><p class="hint">Acompanhe a produtividade ao longo dos anos. Ondas/hora usa o total de ondas e o tempo das sessões com contagem; braçadas/onda é a razão entre os totais registrados. Os filtros de período, pico e modalidade são respeitados.</p><div id="perfYearlyRows" class="performance-charts"></div></article>
-<article class="panel"><h3>Como os indicadores são calculados</h3><p class="hint">Ondas/sessão = média das sessões com contagem. Ondas/hora = total de ondas dividido pelo tempo total das sessões com ondas e duração. Braçadas/onda = total de braçadas dividido pelo total de ondas nos registros que têm ambas as medidas. Deslocamento/hora = deslocamento total dividido pelo tempo dos registros com deslocamento e duração. Os resultados respeitam os filtros ativos.</p><p class="hint">A comparação por equipamento não controla automaticamente pico e tamanho do mar; use-a como ponto de partida, não como prova de superioridade de uma prancha. Para altura de onda, as comparações continuam sendo feitas dentro de cada pico.</p></article>
+<article class="panel"><h3>Como os indicadores são calculados</h3><p class="hint">Ondas/sessão = média das sessões com contagem. Ondas/hora = total de ondas dividido pelo tempo total das sessões com ondas e duração. Braçadas/onda = total de braçadas dividido pelo total de ondas nos registros que têm ambas as medidas. Deslocamento/onda = deslocamento total dividido pelo total de ondas nas sessões que têm as duas medidas e pelo menos uma onda. Os resultados respeitam os filtros ativos.</p><p class="hint">A comparação por equipamento não controla automaticamente pico e tamanho do mar; use-a como ponto de partida, não como prova de superioridade de uma prancha. Para altura de onda, as comparações continuam sendo feitas dentro de cada pico.</p></article>
 </section></div>
-<footer class="foot"><span>SURF LOG · OCEAN DARK · V1</span><span>Deslocamento/hora mantém a unidade registrada na planilha; não presumimos km.</span></footer></main>
+<footer class="foot"><span>SURF LOG · OCEAN DARK · V1</span><span>Deslocamento/onda mantém a unidade registrada na planilha; não presumimos km.</span></footer></main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script><script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script><script>
 var CSV='https://docs.google.com/spreadsheets/d/1P72OgPhTKQayqxPNsUTaCV3vSMdQMbBPuMeW4DUn2Hg/gviz/tq?tqx=out:csv&sheet=Sess%C3%B5es',all=[],filtered=[],sessionMap=null,mapClusters=null,mapGeoCache={};
 function el(id){return document.getElementById(id)}function clean(x){return String(x==null?'':x).trim()}
@@ -225,14 +225,14 @@ function renderPerformance(rows){
  function metrics(list){
   var waveRows=list.filter(function(r){return r.waves!==null&&r.waves>=0&&r.duration>0;});
   var strokeRows=list.filter(function(r){return r.strokes!==null&&r.strokes>=0&&r.waves!==null&&r.waves>0;});
-  var distanceRows=list.filter(function(r){return r.distance!==null&&r.distance>=0&&r.duration>0;});
+  var distanceRows=list.filter(function(r){return r.distance!==null&&r.distance>=0&&r.waves!==null&&r.waves>0;});
   var totalWaves=waveRows.reduce(function(a,r){return a+r.waves},0);
   var totalSeconds=waveRows.reduce(function(a,r){return a+r.duration},0);
   var totalStrokes=strokeRows.reduce(function(a,r){return a+r.strokes},0);
   var strokeWaves=strokeRows.reduce(function(a,r){return a+r.waves},0);
   var totalDistance=distanceRows.reduce(function(a,r){return a+r.distance},0);
-  var distanceSeconds=distanceRows.reduce(function(a,r){return a+r.duration},0);
-  return {sessions:waveRows.length,wavesSession:waveRows.length?totalWaves/waveRows.length:null,wavesHour:totalSeconds?totalWaves/(totalSeconds/3600):null,strokesWave:strokeWaves?totalStrokes/strokeWaves:null,distanceHour:distanceSeconds?totalDistance/(distanceSeconds/3600):null};
+  var distanceWaves=distanceRows.reduce(function(a,r){return a+r.waves},0);
+  return {sessions:waveRows.length,wavesSession:waveRows.length?totalWaves/waveRows.length:null,wavesHour:totalSeconds?totalWaves/(totalSeconds/3600):null,strokesWave:strokeWaves?totalStrokes/strokeWaves:null,distanceWave:distanceWaves?totalDistance/distanceWaves:null,wavesSessionN:waveRows.length,wavesHourN:waveRows.length,strokesWaveN:strokeRows.length,distanceWaveN:distanceRows.length};
  }
  function fmt(v,d){return v===null||!isFinite(v)?'—':v.toFixed(d).replace('.',',');}
  var m=metrics(eligible);
@@ -241,7 +241,8 @@ function renderPerformance(rows){
  el('perfWavesHour').textContent=m.wavesHour===null?'—':fmt(m.wavesHour,1);
  el('perfStrokesWave').textContent=fmt(m.strokesWave,1);
  el('perfStrokesN').textContent=eligible.filter(function(r){return r.strokes!==null&&r.waves!==null&&r.waves>0}).length+' sessões com as duas medidas';
- el('perfDistanceHour').textContent=fmt(m.distanceHour,2);
+ el('perfDistanceWave').textContent=fmt(m.distanceWave,2);
+ el('perfDistanceN').textContent=m.distanceWaveN+' sessões com deslocamento e ondas';
  function tableBy(key){
   var groups={};
   eligible.forEach(function(r){var name=clean(r[key]);if(!name||name==='-')return;(groups[name]||(groups[name]=[])).push(r)});
@@ -251,17 +252,17 @@ function renderPerformance(rows){
  function chartHtml(items){
   if(!items.length)return '<div class="perf-empty">Sem dados suficientes nos filtros atuais.</div>';
   var defs=[
-   {key:'wavesSession',label:'Ondas por sessão',digits:1,color:'linear-gradient(90deg,#27a7d8,#50d9e8)'},
-   {key:'wavesHour',label:'Ondas por hora',digits:1,color:'linear-gradient(90deg,#20b987,#71e2ae)'},
-   {key:'strokesWave',label:'Braçadas por onda',digits:0,color:'linear-gradient(90deg,#ed9b42,#ffd078)'},
-   {key:'distanceHour',label:'Deslocamento por hora*',digits:2,color:'linear-gradient(90deg,#9274e8,#c1a8ff)'}
+   {key:'wavesSession',label:'Ondas por sessão',digits:1,countKey:'wavesSessionN',color:'linear-gradient(90deg,#27a7d8,#50d9e8)'},
+   {key:'wavesHour',label:'Ondas por hora',digits:1,countKey:'wavesHourN',color:'linear-gradient(90deg,#20b987,#71e2ae)'},
+   {key:'strokesWave',label:'Braçadas por onda',digits:0,countKey:'strokesWaveN',color:'linear-gradient(90deg,#ed9b42,#ffd078)'},
+   {key:'distanceWave',label:'Deslocamento por onda*',digits:2,countKey:'distanceWaveN',color:'linear-gradient(90deg,#9274e8,#c1a8ff)'}
   ];
   return defs.map(function(def){
    var valid=items.filter(function(x){return x.m[def.key]!==null&&isFinite(x.m[def.key])});
    var max=valid.reduce(function(a,x){return Math.max(a,x.m[def.key])},0);
    var rows=valid.slice(0,8).map(function(x){
     var v=x.m[def.key],w=max>0?Math.max(2,v/max*100):0;
-    return '<div class="perf-row"><div class="perf-name" title="'+esc(x.name)+'">'+esc(x.name)+'<span class="perf-count">'+x.m.sessions+'</span></div><div class="perf-track"><div class="perf-fill" style="width:'+w.toFixed(1)+'%;background:'+def.color+'"></div></div><div class="perf-value">'+fmt(v,def.digits)+'</div></div>';
+    return '<div class="perf-row"><div class="perf-name" title="'+esc(x.name)+'">'+esc(x.name)+'<span class="perf-count">'+(x.m[def.countKey]||0)+'</span></div><div class="perf-track"><div class="perf-fill" style="width:'+w.toFixed(1)+'%;background:'+def.color+'"></div></div><div class="perf-value">'+fmt(v,def.digits)+'</div></div>';
    }).join('');
    return '<div class="perf-metric-block"><div class="perf-metric-title"><span class="perf-key" style="background:'+def.color+'"></span>'+def.label+'</div>'+(rows||'<div class="perf-empty">Sem dados para este indicador.</div>')+'</div>';
   }).join('');
