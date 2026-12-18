@@ -275,7 +275,6 @@ if(streakDates.length){
 }
 el('streakGrid').innerHTML=streakCard('Maior sequência surfando*',bestSurf.n,bestSurf.start,bestSurf.end,'Dias consecutivos com pelo menos uma sessão.')+streakCard('Maior sequência sem surfar*',bestDry.n,bestDry.start,bestDry.end,'Maior intervalo de dias sem sessão entre duas datas com surfe.');
 mapRender(rows);el('modeRanks').innerHTML=ranks(tally(rows,function(r){return r.mode}));
-var spots={};rows.forEach(function(r){var x=spots[r.spot]||(spots[r.spot]={n:0,d:0,m:new Set()});x.n++;x.d+=r.duration;x.m.add(r.mode)});el('spotRows').innerHTML=Object.entries(spots).sort(function(a,b){return b[1].n-a[1].n}).map(function(x){return '<tr><td>'+esc(x[0])+'</td><td>'+x[1].n+'</td><td>'+Array.from(x[1].m).map(esc).join(', ')+'</td><td>'+fmtDur(x[1].d)+'</td></tr>'}).join('');
 function gearCarousel(targetId,groupFn){
  var groups={};
  rows.forEach(function(r){
