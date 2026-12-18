@@ -194,7 +194,7 @@ recordHtml.push(extreme(dated,function(r){return r.waves!==null&&r.waves>=0},fun
 recordHtml.push(extreme(dated,function(r){return r.waves!==null&&r.waves>=0},function(r){return r.waves},false,'Sessão com menos ondas',function(v){return Math.round(v).toLocaleString('pt-BR')+' ondas'}));
 recordHtml.push(extreme(dated,function(r){return r.surf!==null&&r.surf>=0},function(r){return r.surf},true,'Sessão com maior mar',function(v){return v.toFixed(1).replace('.',',')+' m'}));
 recordHtml.push(extreme(dated,function(r){return r.strokes!==null&&r.strokes>=0},function(r){return r.strokes},true,'Sessão com mais braçadas',function(v){return Math.round(v).toLocaleString('pt-BR')+' braçadas'}));
-recordHtml.push(extreme(dated,function(r){return r.distance!==null&&r.distance>=0},function(r){return r.distance},true,'Sessão com maior deslocamento',function(v){return v.toLocaleString('pt-BR',{maximumFractionDigits:2})+'*'}));
+recordHtml.push(extreme(dated,function(r){return r.distance!==null&&r.distance>=0},function(r){return r.distance},true,'Sessão com maior deslocamento',function(v){return v.toLocaleString('pt-BR',{maximumFractionDigits:2})+' km'}));
 
 recordHtml.push(extreme(dated,function(r){return r.duration>0&&r.waves!==null&&r.waves>0},function(r){return r.waves/(r.duration/3600)},true,'Sessão com mais ondas por hora',function(v){return v.toFixed(1).replace('.',',')+' ondas/h'}));
 recordHtml.push(extreme(dated,function(r){return r.fc!==null&&r.fc>0},function(r){return r.fc},true,'Maior frequência cardíaca média',function(v){return Math.round(v)+' bpm'}));
@@ -202,8 +202,8 @@ recordHtml.push(extreme(dated,function(r){return r.fc!==null&&r.fc>0},function(r
 recordHtml.push(extreme(dated,function(r){return r.water!==null&&r.water>0},function(r){return r.water},true,'Água mais quente',function(v){return v.toFixed(1).replace('.',',')+' °C'}));
 recordHtml.push(extreme(dated,function(r){return r.water!==null&&r.water>0},function(r){return r.water},false,'Água mais fria',function(v){return v.toFixed(1).replace('.',',')+' °C'}));
 recordHtml.push(extreme(dated,function(r){return r.duration>0&&r.strokes!==null&&r.strokes>=0},function(r){return r.strokes/(r.duration/3600)},true,'Maior ritmo de braçadas',function(v){return Math.round(v).toLocaleString('pt-BR')+' braçadas/h'}));
-recordHtml.push(extreme(dated,function(r){return r.duration>0&&r.distance!==null&&r.distance>=0},function(r){return r.distance/(r.duration/3600)},true,'Maior deslocamento por hora',function(v){return v.toLocaleString('pt-BR',{maximumFractionDigits:2})+'* /h'}));
-recordHtml.push(extreme(dated,function(r){return r.waves>0&&r.distance!==null&&r.distance>=0},function(r){return r.distance/r.waves},true,'Maior deslocamento por onda',function(v){return v.toLocaleString('pt-BR',{maximumFractionDigits:3})+'* / onda'}));
+recordHtml.push(extreme(dated,function(r){return r.duration>0&&r.distance!==null&&r.distance>=0},function(r){return r.distance/(r.duration/3600)},true,'Maior deslocamento por hora',function(v){return v.toLocaleString('pt-BR',{maximumFractionDigits:2})+' km/h'}));
+recordHtml.push(extreme(dated,function(r){return r.waves>0&&r.distance!==null&&r.distance>=0},function(r){return r.distance/r.waves},true,'Maior deslocamento por onda',function(v){return v.toLocaleString('pt-BR',{maximumFractionDigits:3})+' km/onda'}));
 var waterBySpot={};
 dated.forEach(function(r){if(r.water!==null&&r.water>0){var k=r.spot||'Local não informado',g=waterBySpot[k]||(waterBySpot[k]={sum:0,n:0});g.sum+=r.water;g.n++;}});
 function waterDelta(r){var g=waterBySpot[r.spot||'Local não informado'];return g&&g.n>1?r.water-g.sum/g.n:null;}
