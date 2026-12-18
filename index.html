@@ -176,15 +176,18 @@ function initSessionMap(){if(sessionMap||!window.L||!el('sessionMap'))return;ses
 function mapRender(rows){if(!el('sessionMap'))return;initSessionMap();if(!sessionMap)return;mapClusters.clearLayers();var grouped={};rows.forEach(function(r){var s=r.spot;if(!s||s==='Local não informado')return;var g=grouped[s]||(grouped[s]={name:s,count:0,modes:{},last:null});g.count++;g.modes[r.mode]=(g.modes[r.mode]||0)+1;if(r.date&&(!g.last||r.date>g.last))g.last=r.date});var spots=Object.values(grouped);el('mapSummary').innerHTML='<strong>'+rows.length+'</strong> sessões · <strong>'+spots.length+'</strong> picos no filtro atual';var missing=[];spots.forEach(function(g){var pt=mapPoint(g.name);if(!pt){missing.push(g.name);return}var popup='<b>'+esc(g.name)+'</b><br><strong>'+g.count+'</strong> sessões<br>'+Object.keys(g.modes).map(function(k){return esc(k)+': '+g.modes[k]}).join(' · ')+'<br>Última sessão: '+fmtDate(g.last);var marker=L.marker([pt.lat,pt.lon],{sessions:g.count,icon:L.divIcon({html:'<div class="map-pin">'+g.count+'</div>',className:'',iconSize:[38,38],iconAnchor:[19,19]})}).bindPopup(popup);mapClusters.addLayer(marker)});el('mapUnmapped').textContent=missing.length?'Coordenadas ainda pendentes: '+missing.join(', ')+'.':'Todos os picos do filtro têm coordenadas cadastradas. Alguns pontos representam a referência central da praia; postos e picos específicos foram separados quando identificados.';sessionMap.invalidateSize()}function render(){var yf=el('yearFrom').value,yt=el('yearTo').value,p=el('spot').value,m=el('mode').value,s=clean(el('search').value).toLowerCase();var from=yf==='all'?-Infinity:+yf,to=yt==='all'?Infinity:+yt;filtered=all.filter(function(r){var yr=r.date?r.date.getFullYear():null;return (yr!==null&&yr>=from&&yr<=to)&&(p==='all'||r.spot===p)&&(m==='all'||r.mode===m)});var rows=filtered;el('sessions').textContent=rows.length.toLocaleString('pt-BR');el('duration').textContent=fmtDur(rows.reduce(function(a,r){return a+r.duration},0));var wr=rows.filter(function(r){return r.waves!==null});el('waves').textContent=wr.reduce(function(a,r){return a+(r.waves||0)},0).toLocaleString('pt-BR');el('waveSub').textContent=wr.length+' sessões com contagem';el('modes').textContent=new Set(rows.map(function(r){return r.mode})).size;
 var weekly={};rows.forEach(function(r){if(r.date&&r.date.getFullYear()>=2020){var wi=isoInfo(r.date),key=wi.year+'-'+wi.week;weekly[wi.year]=weekly[wi.year]||new Set();weekly[wi.year].add(key)}});var currentYear=new Date().getFullYear(),currentWeek=isoInfo(new Date()).week;var weeklyYears=Object.keys(weekly).map(Number).sort(function(a,b){return a-b});var weeklyHtml='';weeklyYears.forEach(function(y){var total=y===currentYear?currentWeek:isoWeeksInYear(y),done=weekly[y].size,pct=Math.min(100,done/total*100);weeklyHtml+='<div class="rank"><span class="name">'+y+'</span><span class="track"><span class="fill" style="display:block;width:'+Math.max(2,pct)+'%"></span></span><span class="num">'+pct.toFixed(0)+'%</span></div>'});el('weeklySummary').innerHTML=weeklyYears.length?weeklyHtml:'<p class="muted">Sem sessões desde 2020 no período selecionado.</p>';var annual={};rows.forEach(function(r){if(r.date){var z=r.date.getFullYear(),a=annual[z]||(annual[z]={sessions:0,seconds:0,waves:0});a.sessions++;a.seconds+=r.duration||0;if(r.waves!==null&&r.waves>=0)a.waves+=r.waves}});var annualYears=Object.keys(annual).sort(function(a,b){return a-b});function annualBars(target,key,format){var max=Math.max(1,...annualYears.map(function(y){return annual[y][key]}));el(target).innerHTML=annualYears.length?annualYears.map(function(y){var v=annual[y][key];return '<div class="barcol"><b>'+format(v)+'</b><div class="bar" style="height:'+(v/max*130)+'px"></div><span>'+y+'</span></div>'}).join(''):'<p class="muted">Sem dados.</p>'}annualBars('chart','sessions',function(v){return v.toLocaleString('pt-BR')});annualBars('annualHours','seconds',function(v){return (v/3600).toLocaleString('pt-BR',{maximumFractionDigits:1})+'h'});annualBars('annualWaves','waves',function(v){return Math.round(v).toLocaleString('pt-BR')});
 
-function recordCard(label,value,r){
+function recordCard(label,value,r,ties){
  if(!r)return '<div class="record-card"><div class="record-label">'+label+'</div><div class="record-empty">Sem dados suficientes.</div></div>';
- return '<div class="record-card"><div class="record-label">'+label+'</div><div class="record-value">'+value+'</div><div class="record-detail">'+fmtDate(r.date)+'<small>'+esc(r.mode)+' · '+esc(r.spot||'Local não informado')+'</small></div></div>';
+ var tieHtml=ties&&ties.length>1?'<small>Empate também em '+(ties.length-1)+' '+(ties.length===2?'outra sessão':'outras sessões')+': '+ties.slice(1).map(function(x){return fmtDate(x.date)+' — '+esc(x.mode)+' · '+esc(x.spot||'Local não informado')}).join('; ')+'.</small>':'';
+ return '<div class="record-card"><div class="record-label">'+label+'</div><div class="record-value">'+value+'</div><div class="record-detail">'+fmtDate(r.date)+'<small>'+esc(r.mode)+' · '+esc(r.spot||'Local não informado')+'</small>'+tieHtml+'</div></div>';
 }
 function extreme(list,test,score,descending,label,format){
  var valid=list.filter(test);
  if(!valid.length)return recordCard(label,null,null);
- valid.sort(function(a,b){return descending?score(b)-score(a):score(a)-score(b)});
- return recordCard(label,format(score(valid[0])),valid[0]);
+ var best=descending?Math.max.apply(null,valid.map(score)):Math.min.apply(null,valid.map(score));
+ var tied=valid.filter(function(x){return Math.abs(score(x)-best)<1e-9});
+ tied.sort(function(a,b){return a.date-b.date});
+ return recordCard(label,format(best),tied[0],tied);
 }
 var dated=rows.filter(function(r){return r.date});
 var recordHtml=[];
@@ -215,9 +218,11 @@ recordHtml.push(extreme(dated,function(r){return r.hasTime&&r.duration>0},functi
 function groupedRecord(label,groups,metric,format,periodLabel){
  var entries=Object.keys(groups).map(function(k){return {key:k,data:groups[k]}}).filter(function(x){return x.data.n>0});
  if(!entries.length)return '<div class="record-card"><div class="record-label">'+label+'</div><div class="record-empty">Sem dados suficientes.</div></div>';
- entries.sort(function(a,b){return b.data[metric]-a.data[metric]});
- var best=entries[0],d=best.data;
- return '<div class="record-card"><div class="record-label">'+label+'</div><div class="record-value">'+format(d[metric])+'</div><div class="record-detail">'+periodLabel(best.key)+'<small>'+Array.from(d.spots).map(esc).join(' · ')+' · '+d.n+' sessão(ões)</small></div></div>';
+ var bestValue=Math.max.apply(null,entries.map(function(x){return x.data[metric]}));
+ var tied=entries.filter(function(x){return Math.abs(x.data[metric]-bestValue)<1e-9}).sort(function(a,b){return a.key.localeCompare(b.key)});
+ var best=tied[0],d=best.data;
+ var tieHtml=tied.length>1?'<small>Empate também em: '+tied.slice(1).map(function(x){return periodLabel(x.key)}).join('; ')+'.</small>':'';
+ return '<div class="record-card"><div class="record-label">'+label+'</div><div class="record-value">'+format(bestValue)+'</div><div class="record-detail">'+periodLabel(best.key)+'<small>'+Array.from(d.spots).map(esc).join(' · ')+' · '+d.n+' sessão(ões)</small>'+tieHtml+'</div></div>';
 }
 var byDay={};
 dated.forEach(function(r){
