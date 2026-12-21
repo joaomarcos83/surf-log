@@ -532,8 +532,8 @@ el('fcWater').innerHTML=crossRanks(fcWater,0,' bpm');
  var distanceSessions=fcr.filter(function(r){return r.distance!==null&&r.distance>=0;}).sort(function(a,b){return a.distance-b.distance;});
  var distanceFc=[];
  if(distanceSessions.length){
-  for(var di=0;di<4;di++){
-   var dfrom=Math.floor(di*distanceSessions.length/4),dto=Math.floor((di+1)*distanceSessions.length/4);
+  for(var di=0;di<8;di++){
+   var dfrom=Math.floor(di*distanceSessions.length/8),dto=Math.floor((di+1)*distanceSessions.length/8);
    if(dto<=dfrom)continue;
    var dpart=distanceSessions.slice(dfrom,dto),dlow=dpart[0].distance/1000,dhigh=dpart[dpart.length-1].distance/1000;
    var dlabel=dlow.toFixed(1).replace('.',',')===dhigh.toFixed(1).replace('.',',')?dlow.toFixed(1).replace('.',',')+' km':dlow.toFixed(1).replace('.',',')+'–'+dhigh.toFixed(1).replace('.',',')+' km';
