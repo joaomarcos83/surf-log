@@ -77,7 +77,7 @@
 <article class="panel"><h3>Condições médias por estação</h3><p class="hint">Altura média das ondas e temperatura média da água em cada estação. Cada média considera apenas sessões com a respectiva informação registrada.</p><div id="seasonConditions"></div></article>
 <div class="grid2">
 <article class="panel"><h3>Tamanho do mar</h3><p class="hint">Distribuição das sessões por altura de onda.</p><div id="surfRanks"></div></article>
-<article class="panel"><h3>Temperatura da água ao longo do ano</h3><p class="hint">Média mensal (linha) comparada à temperatura média de todas as sessões no período selecionado (tracejada).</p><div id="waterMonths" class="water-month-chart"></div></article>
+<article class="panel"><h3>Temperatura da água ao longo do ano</h3><p class="hint">Temperatura média mensal da água.</p><div id="waterMonths" class="water-month-chart"></div></article>
 </div>
 <div class="grid2">
 <article class="panel"><h3>Duração média por tamanho do mar</h3><p class="hint">Quanto tempo você fica na água em cada faixa de altura das ondas.</p><div id="durationBySurf"></div></article>
@@ -465,14 +465,14 @@ if(validWm.length){
  var vals=monthly.filter(function(x){return x.avg!==null}).map(function(x){return x.avg});
  var minVal=Math.min.apply(null,vals.concat(overallWater===null?[]:[overallWater])),maxVal=Math.max.apply(null,vals.concat(overallWater===null?[]:[overallWater]));
  var lo=Math.floor(minVal-1),hi=Math.ceil(maxVal+1);if(hi-lo<4){lo-=1;hi+=1;}
- var W=760,H=290,L=48,R=18,T=18,B=48,plotW=W-L-R,plotH=H-T-B;
+ var W=560,H=290,L=40,R=12,T=18,B=48,plotW=W-L-R,plotH=H-T-B;
  var xAt=function(i){return L+i*plotW/11},yAt=function(v){return T+(hi-v)/(hi-lo)*plotH};
  var grid='';for(var tick=lo;tick<=hi;tick++){var yy=yAt(tick);grid+='<line x1="'+L+'" y1="'+yy+'" x2="'+(W-R)+'" y2="'+yy+'" stroke="#24465a" stroke-width="1"/><text x="'+(L-9)+'" y="'+(yy+4)+'" fill="#8ba8b9" font-size="11" text-anchor="end">'+tick+'°</text>';}
  var points=monthly.filter(function(x){return x.avg!==null}).map(function(x,i){return xAt(monthly.indexOf(x))+','+yAt(x.avg)}).join(' ');
- var meanLine=overallWater===null?'':'<line x1="'+L+'" y1="'+yAt(overallWater)+'" x2="'+(W-R)+'" y2="'+yAt(overallWater)+'" stroke="#f3c66b" stroke-width="2" stroke-dasharray="7 6"/><text x="'+(W-R-2)+'" y="'+(yAt(overallWater)-7)+'" fill="#f3c66b" font-size="11" text-anchor="end">Média geral '+overallWater.toFixed(1).replace('.',',')+' °C</text>';
+ var meanLine=overallWater===null?'':'<line x1="'+L+'" y1="'+yAt(overallWater)+'" x2="'+(W-R)+'" y2="'+yAt(overallWater)+'" stroke="#f3c66b" stroke-width="1.5" stroke-dasharray="6 6" opacity=".48"/>';
  var dots=monthly.map(function(x,i){return x.avg===null?'':'<circle cx="'+xAt(i)+'" cy="'+yAt(x.avg)+'" r="4.5" fill="#42d6e8" stroke="#061522" stroke-width="2"><title>'+x.name+': '+x.avg.toFixed(1).replace('.',',')+' °C · '+x.n+' sessões</title></circle><text x="'+xAt(i)+'" y="'+(yAt(x.avg)-10)+'" fill="#dffaff" font-size="11" text-anchor="middle">'+x.avg.toFixed(1).replace('.',',')+'</text>'}).join('');
  var labels=monthly.map(function(x,i){return '<text x="'+xAt(i)+'" y="'+(H-18)+'" fill="#8ba8b9" font-size="11" text-anchor="middle">'+x.short+'</text>'}).join('');
- el('waterMonths').innerHTML='<div class="water-chart-scroll"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Temperatura média mensal da água e média geral do período" style="display:block;width:100%;min-width:570px;height:auto">'+grid+meanLine+'<polyline points="'+points+'" fill="none" stroke="#42d6e8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+dots+labels+'</svg></div><div class="water-chart-legend"><span><i></i> Média mensal</span><span><i class="mean"></i> Média geral</span></div>';
+ el('waterMonths').innerHTML='<div class="water-chart-scroll"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Temperatura média mensal da água e média geral do período" style="display:block;width:100%;height:auto">'+grid+meanLine+'<polyline points="'+points+'" fill="none" stroke="#42d6e8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>'+dots+labels+'</svg></div><div class="water-chart-legend"><span><i></i> Média mensal</span><span><i class="mean"></i> Média geral</span></div>';
 }else{el('waterMonths').innerHTML='<p class="muted">Sem dados registrados.</p>'}
 var fcr=rows.filter(function(r){return r.fc!==null&&r.fc>0});
 el('fcCount').textContent=fcr.length+' sessões com FC registrada';
