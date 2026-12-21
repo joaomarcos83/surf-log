@@ -146,6 +146,7 @@
 <article class="panel"><h3>Desempenho por roupa</h3><p class="hint">Compare short john, long john, lycra, jaqueta e outros tipos registrados. Só entram sessões com roupa identificada e dados disponíveis para cada indicador; diferenças de pico, temperatura e condições também influenciam o resultado.</p><div id="perfWearRows" class="performance-charts"></div></article>
 <article class="panel"><h3>Desempenho por tamanho de mar</h3><p class="hint">Quatro faixas de altura: até 0,5 m; acima de 0,5 até 1,0 m; acima de 1,0 até 1,5 m; e acima de 1,5 m. Só entram sessões com altura registrada e dados disponíveis para cada indicador.</p><div id="perfSurfRows" class="performance-charts"></div></article>
 <article class="panel"><h3>Desempenho por temperatura da água</h3><p class="hint">Comparação por faixas de temperatura: até 20 °C, 20–22 °C, 22–24 °C, 24–26 °C e acima de 26 °C. Só entram sessões com temperatura registrada e dados disponíveis para cada indicador.</p><div id="perfWaterRows" class="performance-charts"></div></article>
+<article class="panel"><h3>Desempenho por duração do surf</h3><p class="hint">Compara os indicadores em sessões de diferentes durações: 0–30, 30–60, 60–90, 90–120, 120–150, 150–180 e mais de 180 minutos. Cada indicador usa apenas sessões com os dados necessários; grupos com menos de 2 sessões ficam de fora.</p><div id="perfDurationRows" class="performance-charts"></div></article>
 <article class="panel"><h3>Como os indicadores são calculados</h3><p class="hint">Ondas/sessão = média das sessões com contagem. Ondas/hora = total de ondas dividido pelo tempo total das sessões com ondas e duração. Braçadas/onda = total de braçadas dividido pelo total de ondas nos registros que têm ambas as medidas. Deslocamento/onda = deslocamento total dividido pelo total de ondas nas sessões que têm as duas medidas e pelo menos uma onda. Os resultados respeitam os filtros ativos.</p><p class="hint">A comparação por equipamento não controla automaticamente pico e tamanho do mar; use-a como ponto de partida, não como prova de superioridade de uma prancha. Para altura de onda, as comparações continuam sendo feitas dentro de cada pico.</p></article>
 </section></div>
 <footer class="foot"><span>SURF LOG · OCEAN DARK · V1</span><span>Deslocamento/onda mantém a unidade registrada na planilha; não presumimos km.</span></footer></main>
@@ -591,6 +592,16 @@ function renderPerformance(rows){
  ];
  el('perfSurfRows').innerHTML=chartHtml(bucketItems(surfBuckets,'surf'));
  el('perfWaterRows').innerHTML=chartHtml(bucketItems(waterBuckets,'water'));
+ var durationBuckets=[
+  {name:'0–30 min',test:function(v){return v<=1800}},
+  {name:'30–60 min',test:function(v){return v>1800&&v<=3600}},
+  {name:'60–90 min',test:function(v){return v>3600&&v<=5400}},
+  {name:'90–120 min',test:function(v){return v>5400&&v<=7200}},
+  {name:'120–150 min',test:function(v){return v>7200&&v<=9000}},
+  {name:'150–180 min',test:function(v){return v>9000&&v<=10800}},
+  {name:'Mais de 180 min',test:function(v){return v>10800}}
+ ];
+ el('perfDurationRows').innerHTML=chartHtml(bucketItems(durationBuckets,'duration'));
 
  // Evolução anual: médias ponderadas pelos totais disponíveis em cada ano.
  var yearly={};
