@@ -591,7 +591,7 @@ function renderPerformance(rows){
   }).join('');
  }
  el('perfSpotRows').innerHTML=chartHtml(tableBy('spot').filter(function(x){return x.name!=='-'}));
- el('perfBoardRows').innerHTML=chartHtml(tableBy('board').filter(function(x){return x.name!=='-'&&x.n>=2}));
+ el('perfBoardRows').innerHTML=chartHtml(tableBy('board').filter(function(x){var key=x.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');return x.name!=='-'&&x.n>=2&&key!=='genesis'}));
  el('perfFinRows').innerHTML=chartHtml(tableBy('fin').filter(function(x){return x.name!=='-'}));
  function wearLabel(value){
   var raw=clean(value),key=raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
