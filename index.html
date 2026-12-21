@@ -88,7 +88,6 @@
 <article class="panel"><h3>Temperatura média por roupa</h3><p class="hint">Temperatura da água nas sessões em que cada roupa foi registrada.</p><div id="waterByWear"></div></article>
 </div>
 
-<article class="panel tide-panel"><div class="split"><div><h3>Maré no pico</h3><p class="hint">Estimativa da fase da maré no horário em que você entrou na água. Selecione um pico no filtro acima.</p></div><button class="control" id="tideAnalyze" type="button">Calcular marés</button></div><div class="tide-status" id="tideStatus">Escolha um pico no filtro para começar a análise.</div><div id="tideResult"></div></article>
 <div class="grid2">
 <article class="panel"><h3>Tamanho médio do mar por estação</h3><p class="hint">Altura média das ondas em cada estação, considerando apenas sessões com medida registrada.</p><div id="seasonSurfConditions"></div></article>
 <article class="panel"><h3>Temperatura média por estação</h3><p class="hint">Temperatura média da água em cada estação, considerando apenas sessões com registro.</p><div id="seasonWaterConditions"></div></article>
@@ -289,18 +288,20 @@ function seasonOf(date){
 }
 function seasonTable(groups,kind){
  var names=['Verão','Outono','Inverno','Primavera'];
- if(kind==='frequency'){
-  return ranks(names.map(function(name){var g=groups[name]||{sessions:0};return [name,g.sessions]}));
- }
- var isSurf=kind==='surf';
- var html='<div class="tablewrap"><table class="season-table"><thead><tr><th>Estação</th><th>'+(isSurf?'Altura média':'Temperatura média')+'</th></tr></thead><tbody>';
- names.forEach(function(name){var g=groups[name]||{sessions:0,surfSum:0,surfN:0,waterSum:0,waterN:0};
-  var value=isSurf?(g.surfN?(g.surfSum/g.surfN).toFixed(2).replace('.',',')+' m':'—'):(g.waterN?(g.waterSum/g.waterN).toFixed(1).replace('.',',')+' °C':'—');
-  html+='<tr><td>'+name+'</td><td>'+value+'</td></tr>';
- });
- return html+'</tbody></table></div>';
+ return ranks(names.map(function(name){var g=groups[name]||{sessions:0};return [name,g.sessions]}));
 }
-function render(){if(el('tideResult')){el('tideResult').innerHTML='';el('tideStatus').textContent='Filtros atualizados. Selecione um pico e clique em “Calcular marés”.';}var from=+el('yearMinRange').value,to=+el('yearMaxRange').value,p=el('spot').value,m=el('mode').value,s=clean(el('search').value).toLowerCase();filtered=all.filter(function(r){var yr=r.date?r.date.getFullYear():null;return (yr!==null&&yr>=from&&yr<=to)&&(p==='all'||r.spot===p)&&(m==='all'||r.mode===m)});var rows=filtered;var seasonal={};rows.forEach(function(r){if(!r.date)return;var name=seasonOf(r.date);if(!name)return;var g=seasonal[name]||(seasonal[name]={sessions:0,surfSum:0,surfN:0,waterSum:0,waterN:0});g.sessions++;if(r.surf!==null&&r.surf>=0){g.surfSum+=r.surf;g.surfN++;}if(r.water!==null&&r.water>0){g.waterSum+=r.water;g.waterN++;}});el('seasonFrequency').innerHTML=seasonTable(seasonal,'frequency');var durationBins=[{label:'Até 30 min',max:1800,count:0},{label:'30–60 min',max:3600,count:0},{label:'60–90 min',max:5400,count:0},{label:'90–120 min',max:7200,count:0},{label:'120–150 min',max:9000,count:0},{label:'150–180 min',max:10800,count:0},{label:'Mais de 180 min',max:Infinity,count:0}];rows.forEach(function(r){if(!(r.duration>0))return;var bin=durationBins.find(function(b){return r.duration<=b.max});if(bin)bin.count++;});el('durationFrequency').innerHTML=ranks(durationBins.map(function(b){return [b.label,b.count]}));el('seasonSurfConditions').innerHTML=seasonTable(seasonal,'surf');el('seasonWaterConditions').innerHTML=seasonTable(seasonal,'water');el('sessions').textContent=rows.length.toLocaleString('pt-BR');el('duration').textContent=fmtDur(rows.reduce(function(a,r){return a+r.duration},0));var wr=rows.filter(function(r){return r.waves!==null});el('waves').textContent=wr.reduce(function(a,r){return a+(r.waves||0)},0).toLocaleString('pt-BR');el('waveSub').textContent=wr.length+' sessões com contagem';el('modes').textContent=new Set(rows.map(function(r){return r.mode})).size;
+function seasonalAverageChart(groups,kind){
+ var names=['Verão','Outono','Inverno','Primavera'],isSurf=kind==='surf';
+ var suffix=isSurf?' m':' °C',digits=isSurf?2:1,key=isSurf?'surf':'water',countKey=isSurf?'surfN':'waterN',sumKey=isSurf?'surfSum':'waterSum';
+ var values=names.map(function(name){var g=groups[name]||{};return {name:name,n:g[countKey]||0,value:g[countKey]?g[sumKey]/g[countKey]:null};});
+ var max=Math.max(0,...values.filter(function(x){return x.value!==null}).map(function(x){return x.value;}));
+ return values.map(function(x){
+  var value=x.value===null?'—':x.value.toFixed(digits).replace('.',',')+suffix;
+  var width=x.value===null||max===0?0:Math.max(2,x.value/max*100);
+  return '<div class="rank"><span class="name">'+x.name+' <small class="muted">('+x.n+' sessões)</small></span><span class="track"><span class="fill" style="display:block;width:'+width.toFixed(1)+'%"></span></span><span class="num">'+value+'</span></div>';
+ }).join('');
+}
+function render(){var from=+el('yearMinRange').value,to=+el('yearMaxRange').value,p=el('spot').value,m=el('mode').value,s=clean(el('search').value).toLowerCase();filtered=all.filter(function(r){var yr=r.date?r.date.getFullYear():null;return (yr!==null&&yr>=from&&yr<=to)&&(p==='all'||r.spot===p)&&(m==='all'||r.mode===m)});var rows=filtered;var seasonal={};rows.forEach(function(r){if(!r.date)return;var name=seasonOf(r.date);if(!name)return;var g=seasonal[name]||(seasonal[name]={sessions:0,surfSum:0,surfN:0,waterSum:0,waterN:0});g.sessions++;if(r.surf!==null&&r.surf>=0){g.surfSum+=r.surf;g.surfN++;}if(r.water!==null&&r.water>0){g.waterSum+=r.water;g.waterN++;}});el('seasonFrequency').innerHTML=seasonTable(seasonal,'frequency');var durationBins=[{label:'Até 30 min',max:1800,count:0},{label:'30–60 min',max:3600,count:0},{label:'60–90 min',max:5400,count:0},{label:'90–120 min',max:7200,count:0},{label:'120–150 min',max:9000,count:0},{label:'150–180 min',max:10800,count:0},{label:'Mais de 180 min',max:Infinity,count:0}];rows.forEach(function(r){if(!(r.duration>0))return;var bin=durationBins.find(function(b){return r.duration<=b.max});if(bin)bin.count++;});el('durationFrequency').innerHTML=ranks(durationBins.map(function(b){return [b.label,b.count]}));el('seasonSurfConditions').innerHTML=seasonalAverageChart(seasonal,'surf');el('seasonWaterConditions').innerHTML=seasonalAverageChart(seasonal,'water');el('sessions').textContent=rows.length.toLocaleString('pt-BR');el('duration').textContent=fmtDur(rows.reduce(function(a,r){return a+r.duration},0));var wr=rows.filter(function(r){return r.waves!==null});el('waves').textContent=wr.reduce(function(a,r){return a+(r.waves||0)},0).toLocaleString('pt-BR');el('waveSub').textContent=wr.length+' sessões com contagem';el('modes').textContent=new Set(rows.map(function(r){return r.mode})).size;
 var weekly={};rows.forEach(function(r){if(r.date&&r.date.getFullYear()>=2020){var wi=isoInfo(r.date),key=wi.year+'-'+wi.week;weekly[wi.year]=weekly[wi.year]||new Set();weekly[wi.year].add(key)}});var currentYear=new Date().getFullYear(),currentWeek=isoInfo(new Date()).week;var weeklyYears=Object.keys(weekly).map(Number).sort(function(a,b){return a-b});var weeklyHtml='';weeklyYears.forEach(function(y){var total=y===currentYear?currentWeek:isoWeeksInYear(y),done=weekly[y].size,pct=Math.min(100,done/total*100);weeklyHtml+='<div class="rank"><span class="name">'+y+'</span><span class="track"><span class="fill" style="display:block;width:'+Math.max(2,pct)+'%"></span></span><span class="num">'+pct.toFixed(0)+'%</span></div>'});el('weeklySummary').innerHTML=weeklyYears.length?weeklyHtml:'<p class="muted">Sem sessões desde 2020 no período selecionado.</p>';var annual={};rows.forEach(function(r){if(r.date){var z=r.date.getFullYear(),a=annual[z]||(annual[z]={sessions:0,seconds:0,waves:0});a.sessions++;a.seconds+=r.duration||0;if(r.waves!==null&&r.waves>=0)a.waves+=r.waves}});var annualYears=Object.keys(annual).sort(function(a,b){return a-b});function annualBars(target,key,format){var max=Math.max(1,...annualYears.map(function(y){return annual[y][key]}));el(target).innerHTML=annualYears.length?annualYears.map(function(y){var v=annual[y][key];return '<div class="barcol"><b>'+format(v)+'</b><div class="bar" style="height:'+(v/max*130)+'px"></div><span>'+y+'</span></div>'}).join(''):'<p class="muted">Sem dados.</p>'}annualBars('chart','sessions',function(v){return v.toLocaleString('pt-BR')});annualBars('annualHours','seconds',function(v){return (v/3600).toLocaleString('pt-BR',{maximumFractionDigits:1})+'h'});annualBars('annualWaves','waves',function(v){return Math.round(v).toLocaleString('pt-BR')});
 
 function recordCard(label,value,r,ties){
@@ -614,98 +615,7 @@ function renderPerformance(rows){
 }
 
 
-var TIDE_API='https://eco.odb.ntu.edu.tw/api/tide',tideCache={};
-function tideBlockInfo(d){
- var day=d.getDate(),block=Math.floor((day-1)/26),startDay=block*26+1;
- var start=new Date(d.getFullYear(),d.getMonth(),startDay,0,0,0);
- var end=new Date(d.getFullYear(),d.getMonth(),Math.min(new Date(d.getFullYear(),d.getMonth()+1,0).getDate()+1,startDay+26),0,0,0);
- var key=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+block;
- return {key:key,start:start,end:end};
-}
-function tideWindowKey(spot,d){return spot+'|'+tideBlockInfo(d).key}
-function tideFetchWindow(spot,point,info){
- var key=spot+'|'+info.key;
- if(tideCache[key])return tideCache[key];
- var start=new Date(info.start.getTime()-2*3600000),end=new Date(info.end.getTime()+2*3600000);
- var url=TIDE_API+'?lon0='+encodeURIComponent(point.lon)+'&lat0='+encodeURIComponent(point.lat)+'&start='+encodeURIComponent(start.toISOString().slice(0,19))+'&end='+encodeURIComponent(end.toISOString().slice(0,19))+'&mode=truncate';
- tideCache[key]=fetch(url).then(function(res){if(!res.ok)throw Error('API de marés HTTP '+res.status);return res.json()}).then(function(data){
-  if(!data||!Array.isArray(data.time)||!Array.isArray(data.z)||data.time.length!==data.z.length||data.time.length<3)throw Error('Sem série válida para este trecho.');
-  return {time:data.time.map(function(t){return Date.parse(t.endsWith('Z')?t:t+'Z') }),z:data.z.map(Number)};
- }).catch(function(err){delete tideCache[key];throw err});
- return tideCache[key];
-}
-function tideSample(series,when){
- var t=when.getTime(),times=series.time,z=series.z,hi=1;
- while(hi<times.length&&times[hi]<t)hi++;
- if(hi>=times.length||hi===0)return null;
- var lo=hi-1;if(!isFinite(z[lo])||!isFinite(z[hi])||times[hi]===times[lo])return null;
- var ratio=(t-times[lo])/(times[hi]-times[lo]),height=z[lo]+(z[hi]-z[lo])*ratio;
- var a=lo,b=hi;
- if(Math.abs(t-times[lo])<1000&&lo>0)a=lo-1;
- if(Math.abs(t-times[hi])<1000&&hi<times.length-1)b=hi+1;
- var slope=(z[b]-z[a])/((times[b]-times[a])/3600000);
- return isFinite(height)&&isFinite(slope)?{height:height,slope:slope}:null;
-}
-function tideQuantile(values,q){
- var a=values.slice().sort(function(x,y){return x-y}),p=(a.length-1)*q,lo=Math.floor(p),hi=Math.ceil(p);
- return a[lo]+(a[hi]-a[lo])*(p-lo);
-}
-async function analyzeTides(){
- var spot=el('spot').value,button=el('tideAnalyze'),status=el('tideStatus'),result=el('tideResult');
- result.innerHTML='';
- if(spot==='all'){status.textContent='Selecione um pico específico no filtro “Pico” para analisar. Vamos começar por São Conrado.';return;}
- var spotRows=filtered.filter(function(r){return r.spot===spot&&r.date});
- var timed=spotRows.filter(function(r){return r.hasTime});
- if(!spotRows.length){status.textContent='Não há sessões desse pico nos filtros atuais.';return;}
- if(!timed.length){status.textContent='As sessões deste pico não têm horário de entrada registrado. Não é possível determinar a fase da maré.';return;}
- var point=mapPoint(spot);
- if(!point){status.textContent='Este pico ainda não tem coordenadas cadastradas para consultar a maré.';return;}
- button.disabled=true;button.textContent='Calculando…';
- try{
-  var windows={};
-  timed.forEach(function(r){var info=tideBlockInfo(r.date);windows[info.key]=info;});
-  var tasks=Object.keys(windows).map(function(k){return windows[k]}),done=0,seriesByBlock={},cursor=0,failures=0;
-  status.textContent='Consultando o modelo TPXO para '+tasks.length+' períodos históricos…';
-  async function worker(){
-   while(cursor<tasks.length){
-    var task=tasks[cursor++],key=spot+'|'+task.key;
-    try{seriesByBlock[task.key]=await tideFetchWindow(spot,point,task);}
-    catch(e){failures++;}
-    done++;status.textContent='Consultando marés: '+done+' de '+tasks.length+' períodos'+(failures?' · '+failures+' sem dados':'')+'…';
-   }
-  }
-  await Promise.all([worker(),worker(),worker()]);
-  var sampled=[];
-  timed.forEach(function(r){
-   var key=tideBlockInfo(r.date).key,series=seriesByBlock[key];
-   if(!series)return;
-   var sample=tideSample(series,r.date);
-   if(sample)sampled.push({row:r,height:sample.height,slope:sample.slope});
-  });
-  if(sampled.length<8){
-   status.textContent='Dados insuficientes: '+sampled.length+' sessões com maré calculada. São necessárias pelo menos 8 para estimar os quartis do pico.'+(failures?' '+failures+' períodos não retornaram dados.':'');
-   return;
-  }
-  var q25=tideQuantile(sampled.map(function(x){return x.height}),.25),q75=tideQuantile(sampled.map(function(x){return x.height}),.75);
-  var counts={'Maré vazia':0,'Enchente':0,'Vazante':0,'Maré cheia':0},classified=0;
-  sampled.forEach(function(x){
-   var phase;
-   if(x.height<=q25)phase='Maré vazia';
-   else if(x.height>=q75)phase='Maré cheia';
-   else if(x.slope>0)phase='Enchente';
-   else if(x.slope<0)phase='Vazante';
-   if(phase){counts[phase]++;classified++;}
-  });
-  if(classified<8){status.textContent='Não houve sessões suficientes com classificação confiável. Tente ampliar o período selecionado.';return;}
-  var order=['Maré vazia','Enchente','Vazante','Maré cheia'],max=Math.max.apply(null,order.map(function(k){return counts[k]}));
-  var bars=order.map(function(k){var n=counts[k],pct=n/classified*100;return '<div class="tide-row"><span>'+k+'</span><span class="track"><span class="fill" style="display:block;width:'+Math.max(n?2:0,pct)+'%"></span></span><strong>'+n+' · '+pct.toFixed(1).replace('.',',')+'%</strong></div>';}).join('');
-  var coverage=classified/spotRows.length*100,excluded=spotRows.length-classified;
-  result.innerHTML='<div class="tide-kpis"><div class="tide-kpi"><strong>'+classified+'</strong><span>sessões classificadas</span></div><div class="tide-kpi"><strong>'+coverage.toFixed(0)+'%</strong><span>cobertura do pico no filtro</span></div><div class="tide-kpi"><strong>'+excluded+'</strong><span>sem classificação</span></div></div>'+bars+'<p class="tide-note">Classificação relativa ao próprio pico: 25% mais baixos = maré vazia; 25% mais altos = maré cheia; faixa intermediária dividida entre enchente e vazante pela variação da altura. Horários sem registro ou períodos sem resposta do modelo ficam de fora. Fonte: TPXO10-atlas-v2 via Ocean APIverse; previsão modelada, não medição local. Resultados sujeitos à resolução costeira do modelo.</p>';
-  status.textContent='Análise concluída para '+spot+'. '+sampled.length+' sessões tiveram altura de maré calculada.'+(failures?' '+failures+' períodos ficaram sem resposta.':'');
- }catch(e){status.textContent='Não foi possível concluir a consulta de marés: '+e.message;}
- finally{button.disabled=false;button.textContent='Calcular marés';}
-}
 
 function load(){fetch(CSV,{cache:'no-store'}).then(function(r){if(!r.ok)throw Error('HTTP '+r.status);return r.text()}).then(function(csv){var matrix=parseCSV(csv);if(matrix.length<2)throw Error('A planilha não retornou registros.');var heads=matrix.shift().map(function(x){return clean(x).toLowerCase()}),idx=function(){for(var i=0;i<arguments.length;i++){var k=heads.indexOf(arguments[i]);if(k>=0)return k}return -1};var ix={date:idx('data'),activity:idx('atividade / local','atividade/local'),duration:idx('duração','duracao'),waves:idx('ondas'),board:idx('prancha'),wear:idx('roupa'),fin:idx('nadadeira'),surf:idx('surfe'),water:idx('água','agua'),fc:idx('fc média','fc media'),strokes:idx('braçadas','bracadas'),distance:idx('deslocamento')};if(ix.date<0||ix.activity<0)throw Error('Colunas Data e Atividade / Local não encontradas.');all=matrix.filter(function(a){return a.some(clean)}).map(function(a){var c=classify(a[ix.activity]);return {date:dateVal(a[ix.date]),hasTime:hasClock(a[ix.date]),raw:clean(a[ix.activity]),mode:c.mode,spot:c.spot,duration:durationVal(a[ix.duration]),waves:num(a[ix.waves]),surf:num(a[ix.surf]),water:num(a[ix.water]),fc:num(a[ix.fc]),strokes:num(a[ix.strokes]),distance:num(a[ix.distance]),board:clean(a[ix.board]),wear:clean(a[ix.wear]),fin:clean(a[ix.fin])}}).filter(function(r){return r.date||r.raw});var years=Array.from(new Set(all.filter(function(r){return r.date}).map(function(r){return r.date.getFullYear()}))).sort(function(a,b){return a-b});var minYear=years.length?years[0]:2013,maxYear=years.length?years[years.length-1]:2026;['yearMinRange','yearMaxRange'].forEach(function(id){el(id).min=minYear;el(id).max=maxYear});el('yearMinRange').value=minYear;el('yearMaxRange').value=maxYear;el('yearRangeStart').textContent=minYear;el('yearRangeEnd').textContent=maxYear;updateYearRangeLabel();var spots=tally(all,function(r){return r.spot}).map(function(x){return x[0]});el('spot').innerHTML='<option value="all">Todas as praias</option>'+spots.map(function(p){return '<option value="'+esc(p)+'">'+esc(p)+'</option>'}).join('');var modes=Array.from(new Set(all.map(function(r){return r.mode}))).sort();el('mode').innerHTML='<option value="all">Todas as modalidades</option>'+modes.map(function(m){return '<option value="'+esc(m)+'">'+esc(m)+'</option>'}).join('');el('mode').value=modes.indexOf('Bodyboard')>=0?'Bodyboard':'all';render();el('loading').hidden=true;el('app').hidden=false;el('status').textContent='Planilha conectada · '+all.length+' registros';el('notice').innerHTML='<b>Dados conectados:</b> leitura automática da aba “Sessões”. Atualize a página para buscar a versão mais recente.'}).catch(function(e){el('loading').innerHTML='Não foi possível carregar a planilha automaticamente.<br><small>'+esc(e.message)+'</small><br><br><button class="control" onclick="location.reload()">Tentar novamente</button>';el('status').textContent='Falha ao conectar';el('dot').style.background='#ffbd75';el('notice').innerHTML='<b>Verifique o compartilhamento:</b> a planilha precisa estar como “Qualquer pessoa com o link — Leitor”. Se persistir, ajustaremos a conexão sem custo.'})}
-document.querySelectorAll('.tab').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('active',x===b)});document.querySelectorAll('.view').forEach(function(x){x.classList.toggle('active',x.id===b.dataset.view)});if(b.dataset.view==='spots'&&sessionMap)setTimeout(function(){sessionMap.invalidateSize()},120)})});function updateYearRangeLabel(){el('yearRangeLabel').textContent=el('yearMinRange').value+' — '+el('yearMaxRange').value}el('yearMinRange').addEventListener('input',function(){var a=+this.value,b=+el('yearMaxRange').value;if(a>b)this.value=b;updateYearRangeLabel();render()});el('yearMaxRange').addEventListener('input',function(){var b=+this.value,a=+el('yearMinRange').value;if(b<a)this.value=a;updateYearRangeLabel();render()});el('spot').addEventListener('change',render);el('mode').addEventListener('change',render);el('search').addEventListener('input',render);el('tideAnalyze').addEventListener('click',analyzeTides);load();
+document.querySelectorAll('.tab').forEach(function(b){b.addEventListener('click',function(){document.querySelectorAll('.tab').forEach(function(x){x.classList.toggle('active',x===b)});document.querySelectorAll('.view').forEach(function(x){x.classList.toggle('active',x.id===b.dataset.view)});if(b.dataset.view==='spots'&&sessionMap)setTimeout(function(){sessionMap.invalidateSize()},120)})});function updateYearRangeLabel(){el('yearRangeLabel').textContent=el('yearMinRange').value+' — '+el('yearMaxRange').value}el('yearMinRange').addEventListener('input',function(){var a=+this.value,b=+el('yearMaxRange').value;if(a>b)this.value=b;updateYearRangeLabel();render()});el('yearMaxRange').addEventListener('input',function(){var b=+this.value,a=+el('yearMinRange').value;if(b<a)this.value=a;updateYearRangeLabel();render()});el('spot').addEventListener('change',render);el('mode').addEventListener('change',render);el('search').addEventListener('input',render);load();
 </script></body></html>
