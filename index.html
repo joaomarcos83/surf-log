@@ -469,7 +469,7 @@ function renderPerformance(rows){
  function tableBy(key){
   var groups={};
   eligible.forEach(function(r){var name=clean(r[key]);if(!name||name==='-')return;(groups[name]||(groups[name]=[])).push(r)});
-  return Object.keys(groups).map(function(name){return {name:name,m:metrics(groups[name])}}).sort(function(a,b){return (b.m.sessions||0)-(a.m.sessions||0)});
+  return Object.keys(groups).map(function(name){return {name:name,n:groups[name].length,m:metrics(groups[name])}}).sort(function(a,b){return (b.m.sessions||0)-(a.m.sessions||0)});
  }
 
  function chartHtml(items){
@@ -490,7 +490,7 @@ function renderPerformance(rows){
   }).join('');
  }
  el('perfSpotRows').innerHTML=chartHtml(tableBy('spot').filter(function(x){return x.name!=='-'}));
- el('perfBoardRows').innerHTML=chartHtml(tableBy('board').filter(function(x){return x.name!=='-'}));
+ el('perfBoardRows').innerHTML=chartHtml(tableBy('board').filter(function(x){return x.name!=='-'&&x.n>=2}));
  el('perfFinRows').innerHTML=chartHtml(tableBy('fin').filter(function(x){return x.name!=='-'}));
  function wearLabel(value){
   var raw=clean(value),key=raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
