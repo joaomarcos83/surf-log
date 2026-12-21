@@ -123,10 +123,7 @@
 <article class="panel"><h3>FC média por tamanho do mar</h3><p class="hint">Compara as sessões por faixa de altura de onda.</p><div id="fcSurf"></div></article>
 </div>
 <article class="panel"><h3>FC média por duração da sessão</h3><p class="hint">Compara a FC média em sessões de diferentes durações.</p><div id="fcDurations"></div></article>
-<div class="grid2">
 <article class="panel"><h3>FC média por temperatura da água</h3><p class="hint">Compara a frequência cardíaca em faixas de temperatura, com pelo menos 2 sessões por grupo.</p><div id="fcWater"></div></article>
-<article class="panel"><h3>Quantidade média de ondas por duração</h3><p class="hint">Compara a quantidade registrada de ondas em sessões curtas e longas.</p><div id="waveCountByDuration"></div></article>
-</div>
 <p class="hint">A FC média não revela os picos de esforço nem substitui dados contínuos de frequência cardíaca. Grupos com poucas sessões devem ser interpretados com cautela.</p>
 </section>
 <section id="records" class="view">
@@ -509,8 +506,7 @@ var wearGroups=tally(rows,function(r){return r.wear}).map(function(x){var vals=r
 el('waterByWear').innerHTML=crossRanks(wearGroups,1,' °C');
 var fcWater=waterBins.map(function(b){var vals=fcr.filter(function(r){return r.water!==null&&r.water>0&&b.test(r.water)}).map(function(r){return r.fc});return {name:b.name,sum:vals.reduce(function(a,v){return a+v},0),n:vals.length}}).filter(function(x){return x.n>=2});
 el('fcWater').innerHTML=crossRanks(fcWater,0,' bpm');
-var waveDuration=durationGroups.map(function(b){var vals=rows.filter(function(r){return r.duration>0&&r.waves!==null&&r.waves>=0&&(b.name==='Até 30 min'?r.duration<=b.max:b.name==='Mais de 90 min'?r.duration>b.min:r.duration>b.min&&r.duration<=b.max)}).map(function(r){return r.waves});return {name:b.name,sum:vals.reduce(function(a,v){return a+v},0),n:vals.length}}).filter(function(x){return x.n>=2});
-el('waveCountByDuration').innerHTML=crossRanks(waveDuration,1,'');
+
 renderPerformance(rows);
 }
 
