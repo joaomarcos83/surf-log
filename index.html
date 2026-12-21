@@ -285,15 +285,12 @@ function seasonOf(date){
 }
 function seasonTable(groups,kind){
  var names=['Verão','Outono','Inverno','Primavera'];
- var html='<div class="tablewrap"><table class="season-table"><thead><tr><th>Estação</th>';
- if(kind==='frequency')html+='<th>Sessões</th>';
- else html+='<th>Altura média</th><th>Temperatura média</th>';
- html+='</tr></thead><tbody>';
+ if(kind==='frequency'){
+  return ranks(names.map(function(name){var g=groups[name]||{sessions:0};return [name,g.sessions]}));
+ }
+ var html='<div class="tablewrap"><table class="season-table"><thead><tr><th>Estação</th><th>Altura média</th><th>Temperatura média</th></tr></thead><tbody>';
  names.forEach(function(name){var g=groups[name]||{sessions:0,surfSum:0,surfN:0,waterSum:0,waterN:0};
-  html+='<tr><td>'+name+'</td>';
-  if(kind==='frequency')html+='<td>'+g.sessions.toLocaleString('pt-BR')+'</td>';
-  else html+='<td>'+(g.surfN?(g.surfSum/g.surfN).toFixed(2).replace('.',',')+' m':'—')+'</td><td>'+(g.waterN?(g.waterSum/g.waterN).toFixed(1).replace('.',',')+' °C':'—')+'</td>';
-  html+='</tr>';
+  html+='<tr><td>'+name+'</td><td>'+(g.surfN?(g.surfSum/g.surfN).toFixed(2).replace('.',',')+' m':'—')+'</td><td>'+(g.waterN?(g.waterSum/g.waterN).toFixed(1).replace('.',',')+' °C':'—')+'</td></tr>';
  });
  return html+'</tbody></table></div>';
 }
