@@ -140,6 +140,7 @@
 <article class="panel"><h3>Desempenho por pico</h3><p class="hint">Cada praia é analisada separadamente. Indicadores calculados apenas com os registros disponíveis em cada métrica.</p><div id="perfSpotRows" class="performance-charts"></div></article>
 <article class="panel"><h3>Desempenho por prancha</h3><p class="hint">Comparação exploratória. As condições e os picos podem ser diferentes entre os equipamentos.</p><div id="perfBoardRows" class="performance-charts"></div></article>
 <article class="panel"><h3>Desempenho por nadadeira</h3><p class="hint">Comparação exploratória entre nadadeiras. Os resultados dependem também do pico, das condições do mar e da modalidade; só entram sessões com nadadeira identificada e dados disponíveis para cada indicador.</p><div id="perfFinRows" class="performance-charts"></div></article>
+<article class="panel"><h3>Desempenho por roupa</h3><p class="hint">Compare short john, long john, lycra, jaqueta e outros tipos registrados. Só entram sessões com roupa identificada e dados disponíveis para cada indicador; diferenças de pico, temperatura e condições também influenciam o resultado.</p><div id="perfWearRows" class="performance-charts"></div></article>
 <article class="panel"><h3>Como os indicadores são calculados</h3><p class="hint">Ondas/sessão = média das sessões com contagem. Ondas/hora = total de ondas dividido pelo tempo total das sessões com ondas e duração. Braçadas/onda = total de braçadas dividido pelo total de ondas nos registros que têm ambas as medidas. Deslocamento/onda = deslocamento total dividido pelo total de ondas nas sessões que têm as duas medidas e pelo menos uma onda. Os resultados respeitam os filtros ativos.</p><p class="hint">A comparação por equipamento não controla automaticamente pico e tamanho do mar; use-a como ponto de partida, não como prova de superioridade de uma prancha. Para altura de onda, as comparações continuam sendo feitas dentro de cada pico.</p></article>
 </section></div>
 <footer class="foot"><span>SURF LOG · OCEAN DARK · V1</span><span>Deslocamento/onda mantém a unidade registrada na planilha; não presumimos km.</span></footer></main>
@@ -489,6 +490,19 @@ function renderPerformance(rows){
  el('perfSpotRows').innerHTML=chartHtml(tableBy('spot').filter(function(x){return x.name!=='-'}));
  el('perfBoardRows').innerHTML=chartHtml(tableBy('board').filter(function(x){return x.name!=='-'}));
  el('perfFinRows').innerHTML=chartHtml(tableBy('fin').filter(function(x){return x.name!=='-'}));
+ function wearLabel(value){
+  var raw=clean(value),key=raw.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]/g,'');
+  if(!key||key==='-')return '';
+  if(key.indexOf('shortjohn')>=0)return 'Short John';
+  if(key.indexOf('longjohn')>=0)return 'Long John';
+  if(key.indexOf('jaqueta')>=0)return 'Jaqueta';
+  if(key.indexOf('lycra')>=0)return 'Lycra';
+  return raw;
+ }
+ var wearGroups={};
+ eligible.forEach(function(r){var name=wearLabel(r.wear);if(name)(wearGroups[name]||(wearGroups[name]=[])).push(r);});
+ var wearItems=Object.keys(wearGroups).map(function(name){return {name:name,m:metrics(wearGroups[name])};}).sort(function(a,b){return (b.m.sessions||0)-(a.m.sessions||0)});
+ el('perfWearRows').innerHTML=chartHtml(wearItems);
 
  // Evolução anual: médias ponderadas pelos totais disponíveis em cada ano.
  var yearly={};
