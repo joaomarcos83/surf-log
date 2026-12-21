@@ -74,6 +74,7 @@
 <div class="metric"><div class="label">ALTURA MÉDIA DAS ONDAS</div><div class="value" id="surfAvg">—</div><div class="sub" id="surfCount">registros com medida</div></div>
 <div class="metric"><div class="label">TEMPERATURA MÉDIA</div><div class="value" id="waterAvg">—</div><div class="sub" id="waterCount">registros com temperatura</div></div>
 </div>
+<article class="panel"><h3>Condições médias por estação</h3><p class="hint">Altura média das ondas e temperatura média da água em cada estação. Cada média considera apenas sessões com a respectiva informação registrada.</p><div id="seasonConditions"></div></article>
 <div class="grid2">
 <article class="panel"><h3>Tamanho do mar</h3><p class="hint">Distribuição das sessões por altura de onda.</p><div id="surfRanks"></div></article>
 <article class="panel"><h3>Temperatura da água ao longo do ano</h3><p class="hint">Média mensal (linha) comparada à temperatura média de todas as sessões no período selecionado (tracejada).</p><div id="waterMonths" class="water-month-chart"></div></article>
@@ -100,6 +101,7 @@
 <article class="panel"><h3>Horário médio de entrada</h3><div class="value" id="averageStartTime">—</div><p class="hint" id="averageStartCount">Calculado com sessões que têm horário registrado.</p></article>
 <article class="panel"><h3>Horário médio de saída</h3><div class="value" id="averageEndTime">—</div><p class="hint" id="averageEndCount">Calculado com sessões que têm horário e duração registrados.</p></article>
 </div>
+<article class="panel"><h3>Frequência por estação</h3><p class="hint">Quantidade de sessões em cada estação do ano, conforme os filtros selecionados.</p><div id="seasonFrequency"></div></article>
 <article class="panel"><h3>Calendário de sessões</h3><p class="hint">Seis meses mais recentes. A bolinha marca os dias em que você entrou na água.</p><div id="sessionCalendar" class="session-calendar" aria-label="Calendário dos últimos seis meses"></div></article>
 </section>
 <section id="effort" class="view">
@@ -250,7 +252,52 @@ function renderSessionCalendar(rows){
  host.addEventListener('pointercancel',cancelDrag);
  host.addEventListener('lostpointercapture',cancelDrag);
 }
-function render(){if(el('tideResult')){el('tideResult').innerHTML='';el('tideStatus').textContent='Filtros atualizados. Selecione um pico e clique em “Calcular marés”.';}var from=+el('yearMinRange').value,to=+el('yearMaxRange').value,p=el('spot').value,m=el('mode').value,s=clean(el('search').value).toLowerCase();filtered=all.filter(function(r){var yr=r.date?r.date.getFullYear():null;return (yr!==null&&yr>=from&&yr<=to)&&(p==='all'||r.spot===p)&&(m==='all'||r.mode===m)});var rows=filtered;el('sessions').textContent=rows.length.toLocaleString('pt-BR');el('duration').textContent=fmtDur(rows.reduce(function(a,r){return a+r.duration},0));var wr=rows.filter(function(r){return r.waves!==null});el('waves').textContent=wr.reduce(function(a,r){return a+(r.waves||0)},0).toLocaleString('pt-BR');el('waveSub').textContent=wr.length+' sessões com contagem';el('modes').textContent=new Set(rows.map(function(r){return r.mode})).size;
+var SEASON_STARTS={
+2012:{summer:[12,21]},
+2013:{autumn:[3,20],winter:[6,21],spring:[9,22],summer:[12,21]},
+2014:{autumn:[3,20],winter:[6,21],spring:[9,23],summer:[12,21]},
+2015:{autumn:[3,20],winter:[6,21],spring:[9,23],summer:[12,22]},
+2016:{autumn:[3,20],winter:[6,20],spring:[9,22],summer:[12,21]},
+2017:{autumn:[3,20],winter:[6,21],spring:[9,22],summer:[12,21]},
+2018:{autumn:[3,20],winter:[6,21],spring:[9,23],summer:[12,21]},
+2019:{autumn:[3,20],winter:[6,21],spring:[9,23],summer:[12,22]},
+2020:{autumn:[3,20],winter:[6,20],spring:[9,22],summer:[12,21]},
+2021:{autumn:[3,20],winter:[6,21],spring:[9,22],summer:[12,21]},
+2022:{autumn:[3,20],winter:[6,21],spring:[9,22],summer:[12,21]},
+2023:{autumn:[3,20],winter:[6,21],spring:[9,23],summer:[12,22]},
+2024:{autumn:[3,20],winter:[6,20],spring:[9,22],summer:[12,21]},
+2025:{autumn:[3,20],winter:[6,20],spring:[9,22],summer:[12,21]},
+2026:{autumn:[3,20],winter:[6,21],spring:[9,22],summer:[12,21]}
+};
+function seasonOf(date){
+ if(!date)return null;
+ var y=date.getFullYear(),events=[];
+ for(var yr=Math.max(2012,y-1);yr<=Math.min(2026,y);yr++){
+  var starts=SEASON_STARTS[yr];if(!starts)continue;
+  [['Verão','summer'],['Outono','autumn'],['Inverno','winter'],['Primavera','spring']].forEach(function(pair){
+   var md=starts[pair[1]];if(md)events.push({name:pair[0],date:new Date(yr,md[0]-1,md[1])});
+  });
+ }
+ events.sort(function(a,b){return a.date-b.date});
+ var day=new Date(y,date.getMonth(),date.getDate()),current=null;
+ events.forEach(function(e){if(e.date<=day)current=e.name});
+ return current;
+}
+function seasonTable(groups,kind){
+ var names=['Verão','Outono','Inverno','Primavera'];
+ var html='<div class="tablewrap"><table class="season-table"><thead><tr><th>Estação</th>';
+ if(kind==='frequency')html+='<th>Sessões</th>';
+ else html+='<th>Altura média</th><th>Temperatura média</th>';
+ html+='</tr></thead><tbody>';
+ names.forEach(function(name){var g=groups[name]||{sessions:0,surfSum:0,surfN:0,waterSum:0,waterN:0};
+  html+='<tr><td>'+name+'</td>';
+  if(kind==='frequency')html+='<td>'+g.sessions.toLocaleString('pt-BR')+'</td>';
+  else html+='<td>'+(g.surfN?(g.surfSum/g.surfN).toFixed(2).replace('.',',')+' m':'—')+'</td><td>'+(g.waterN?(g.waterSum/g.waterN).toFixed(1).replace('.',',')+' °C':'—')+'</td>';
+  html+='</tr>';
+ });
+ return html+'</tbody></table></div>';
+}
+function render(){if(el('tideResult')){el('tideResult').innerHTML='';el('tideStatus').textContent='Filtros atualizados. Selecione um pico e clique em “Calcular marés”.';}var from=+el('yearMinRange').value,to=+el('yearMaxRange').value,p=el('spot').value,m=el('mode').value,s=clean(el('search').value).toLowerCase();filtered=all.filter(function(r){var yr=r.date?r.date.getFullYear():null;return (yr!==null&&yr>=from&&yr<=to)&&(p==='all'||r.spot===p)&&(m==='all'||r.mode===m)});var rows=filtered;var seasonal={};rows.forEach(function(r){if(!r.date)return;var name=seasonOf(r.date);if(!name)return;var g=seasonal[name]||(seasonal[name]={sessions:0,surfSum:0,surfN:0,waterSum:0,waterN:0});g.sessions++;if(r.surf!==null&&r.surf>=0){g.surfSum+=r.surf;g.surfN++;}if(r.water!==null&&r.water>0){g.waterSum+=r.water;g.waterN++;}});el('seasonFrequency').innerHTML=seasonTable(seasonal,'frequency');el('seasonConditions').innerHTML=seasonTable(seasonal,'conditions');el('sessions').textContent=rows.length.toLocaleString('pt-BR');el('duration').textContent=fmtDur(rows.reduce(function(a,r){return a+r.duration},0));var wr=rows.filter(function(r){return r.waves!==null});el('waves').textContent=wr.reduce(function(a,r){return a+(r.waves||0)},0).toLocaleString('pt-BR');el('waveSub').textContent=wr.length+' sessões com contagem';el('modes').textContent=new Set(rows.map(function(r){return r.mode})).size;
 var weekly={};rows.forEach(function(r){if(r.date&&r.date.getFullYear()>=2020){var wi=isoInfo(r.date),key=wi.year+'-'+wi.week;weekly[wi.year]=weekly[wi.year]||new Set();weekly[wi.year].add(key)}});var currentYear=new Date().getFullYear(),currentWeek=isoInfo(new Date()).week;var weeklyYears=Object.keys(weekly).map(Number).sort(function(a,b){return a-b});var weeklyHtml='';weeklyYears.forEach(function(y){var total=y===currentYear?currentWeek:isoWeeksInYear(y),done=weekly[y].size,pct=Math.min(100,done/total*100);weeklyHtml+='<div class="rank"><span class="name">'+y+'</span><span class="track"><span class="fill" style="display:block;width:'+Math.max(2,pct)+'%"></span></span><span class="num">'+pct.toFixed(0)+'%</span></div>'});el('weeklySummary').innerHTML=weeklyYears.length?weeklyHtml:'<p class="muted">Sem sessões desde 2020 no período selecionado.</p>';var annual={};rows.forEach(function(r){if(r.date){var z=r.date.getFullYear(),a=annual[z]||(annual[z]={sessions:0,seconds:0,waves:0});a.sessions++;a.seconds+=r.duration||0;if(r.waves!==null&&r.waves>=0)a.waves+=r.waves}});var annualYears=Object.keys(annual).sort(function(a,b){return a-b});function annualBars(target,key,format){var max=Math.max(1,...annualYears.map(function(y){return annual[y][key]}));el(target).innerHTML=annualYears.length?annualYears.map(function(y){var v=annual[y][key];return '<div class="barcol"><b>'+format(v)+'</b><div class="bar" style="height:'+(v/max*130)+'px"></div><span>'+y+'</span></div>'}).join(''):'<p class="muted">Sem dados.</p>'}annualBars('chart','sessions',function(v){return v.toLocaleString('pt-BR')});annualBars('annualHours','seconds',function(v){return (v/3600).toLocaleString('pt-BR',{maximumFractionDigits:1})+'h'});annualBars('annualWaves','waves',function(v){return Math.round(v).toLocaleString('pt-BR')});
 
 function recordCard(label,value,r,ties){
