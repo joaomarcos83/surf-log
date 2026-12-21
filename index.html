@@ -120,6 +120,8 @@
 </div>
 <article class="panel"><h3>FC média por duração da sessão</h3><p class="hint">Compara a FC média em sessões de diferentes durações.</p><div id="fcDurations"></div></article>
 <article class="panel"><h3>FC média por temperatura da água</h3><p class="hint">Compara a frequência cardíaca em faixas de temperatura, com pelo menos 2 sessões por grupo.</p><div id="fcWater"></div></article>
+ <article class="panel"><h3>FC média × total de braçadas</h3><p class="hint">Cada sessão é agrupada pelo total de braçadas. O gráfico mostra a FC média das sessões em cada faixa.</p><div id="fcByStrokes"></div></article>
+ <article class="panel"><h3>FC média × deslocamento total</h3><p class="hint">Cada sessão é agrupada pelo deslocamento total, em quilômetros. O gráfico mostra a FC média das sessões em cada faixa.</p><div id="fcByDistance"></div></article>
 <p class="hint">A FC média não revela os picos de esforço nem substitui dados contínuos de frequência cardíaca. Grupos com poucas sessões devem ser interpretados com cautela.</p>
 </section>
 <section id="records" class="view">
@@ -505,6 +507,18 @@ var wearGroups=tally(rows,function(r){return r.wear}).map(function(x){var vals=r
 el('waterByWear').innerHTML=crossRanks(wearGroups,1,' °C');
 var fcWater=waterBins.map(function(b){var vals=fcr.filter(function(r){return r.water!==null&&r.water>0&&b.test(r.water)}).map(function(r){return r.fc});return {name:b.name,sum:vals.reduce(function(a,v){return a+v},0),n:vals.length}}).filter(function(x){return x.n>=2});
 el('fcWater').innerHTML=crossRanks(fcWater,0,' bpm');
+ function renderFcCorrelation(target,groups){
+  var valid=groups.filter(function(g){return g.n>=2;});
+  if(!valid.length){el(target).innerHTML='<p class="muted">Sem dados suficientes (mínimo de 2 sessões por grupo).</p>';return;}
+  var max=Math.max.apply(null,valid.map(function(g){return g.sum/g.n;}));
+  el(target).innerHTML=valid.map(function(g){var avg=g.sum/g.n,pct=max>0?avg/max*100:0;return '<div class="rank"><span class="name">'+esc(g.name)+' <small class="muted">('+g.n+' sessões)</small></span><span class="track"><span class="fill" style="display:block;width:'+Math.max(2,pct)+'%"></span></span><span class="num">'+avg.toFixed(0)+' bpm</span></div>';}).join('');
+ }
+ var strokeBins=[{name:'Até 500',min:0,max:500},{name:'501–1.000',min:500,max:1000},{name:'1.001–1.500',min:1000,max:1500},{name:'1.501–2.000',min:1500,max:2000},{name:'Mais de 2.000',min:2000,max:Infinity}];
+ var strokeFc=strokeBins.map(function(b){var vals=fcr.filter(function(r){return r.strokes!==null&&r.strokes>=0&&(b.min===0?r.strokes<=b.max:r.strokes>b.min&&r.strokes<=b.max);}).map(function(r){return r.fc;});return {name:b.name+' braçadas',sum:vals.reduce(function(a,v){return a+v;},0),n:vals.length};});
+ renderFcCorrelation('fcByStrokes',strokeFc);
+ var distanceBins=[{name:'Até 1 km',min:0,max:1000},{name:'1–2 km',min:1000,max:2000},{name:'2–3 km',min:2000,max:3000},{name:'3–4 km',min:3000,max:4000},{name:'4–5 km',min:4000,max:5000},{name:'Mais de 5 km',min:5000,max:Infinity}];
+ var distanceFc=distanceBins.map(function(b){var vals=fcr.filter(function(r){return r.distance!==null&&r.distance>=0&&(b.min===0?r.distance<=b.max:r.distance>b.min&&r.distance<=b.max);}).map(function(r){return r.fc;});return {name:b.name,sum:vals.reduce(function(a,v){return a+v;},0),n:vals.length};});
+ renderFcCorrelation('fcByDistance',distanceFc);
 
 renderPerformance(rows);
 }
