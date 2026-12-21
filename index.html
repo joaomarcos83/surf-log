@@ -6,6 +6,7 @@
 
 .performance-charts{display:grid;gap:18px}
 .perf-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.conditions-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(max-width:850px){.perf-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .perf-metric-block{padding-top:12px;border-top:1px solid var(--line)}
 .perf-metric-title{display:flex;align-items:center;gap:8px;margin:0 0 9px;font-size:12px;color:var(--muted);font-weight:750;letter-spacing:.04em;text-transform:uppercase}
@@ -68,11 +69,9 @@
 <section id="gear" class="view"><div class="grid2"><article class="panel"><h3>Pranchas</h3><p class="hint">Uso registrado por item.</p><div id="boards"></div></article><article class="panel"><h3>Roupas</h3><p class="hint">Itens registrados.</p><div id="wear"></div></article></div><article class="panel"><h3>Nadadeiras</h3><div id="fins"></div></article><article class="panel"><h3>Combinações de prancha + nadadeira</h3><p class="hint">Quantidade de sessões em que cada par foi usado. Só entram registros com os dois equipamentos identificados.</p><div id="gearPairs"></div></article><article class="panel"><h3>Mapa de calor · roupa × temperatura da água</h3><p class="hint">Número de sessões em cada temperatura inteira. Temperaturas decimais são agrupadas pelo grau mais próximo.</p><div class="heatmap-wrap"><table class="heatmap"><thead><tr><th>Roupa</th><th>16°</th><th>17°</th><th>18°</th><th>19°</th><th>20°</th><th>21°</th><th>22°</th><th>23°</th><th>24°</th><th>25°</th><th>26°</th><th>27°</th><th>28°</th><th>29°</th></tr></thead><tbody id="wearTempHeatmap"></tbody></table></div><div class="heatmap-legend"><span>Menos sessões</span><span class="heatmap-gradient"></span><span>Mais sessões</span></div></article></section>
 <section id="history" class="view"><article class="panel"><div class="split"><div><h3>Histórico de sessões</h3><p class="hint">Pesquise por local, modalidade ou equipamento.</p></div><input id="search" class="control search" placeholder="Buscar no histórico…"></div><div class="tablewrap"><table><thead><tr><th>Data</th><th>Modalidade</th><th>Local</th><th>Duração</th><th>Ondas</th><th>Prancha</th><th>Roupa</th><th>Nadadeira</th></tr></thead><tbody id="historyRows"></tbody></table></div><p class="hint" id="historyCount"></p></article></section>
 <section id="conditions" class="view">
-<div class="metrics">
+<div class="metrics conditions-metrics">
 <div class="metric"><div class="label">ALTURA MÉDIA DAS ONDAS</div><div class="value" id="surfAvg">—</div><div class="sub" id="surfCount">registros com medida</div></div>
-<div class="metric"><div class="label">MAIOR MAR REGISTRADO</div><div class="value" id="surfMax">—</div><div class="sub">altura máxima registrada</div></div>
 <div class="metric"><div class="label">TEMPERATURA MÉDIA</div><div class="value" id="waterAvg">—</div><div class="sub" id="waterCount">registros com temperatura</div></div>
-<div class="metric"><div class="label">TEMPERATURA MÍNIMA / MÁXIMA</div><div class="value" id="waterRange">—</div><div class="sub">água em graus Celsius</div></div>
 </div>
 <div class="grid2">
 <article class="panel"><h3>Tamanho do mar</h3><p class="hint">Distribuição das sessões por altura de onda.</p><div id="surfRanks"></div></article>
@@ -390,10 +389,8 @@ var sorted=rows.slice().sort(function(a,b){return (b.date?b.date.getTime():0)-(a
 var hist=sorted.filter(function(r){return !s||[r.mode,r.spot,r.board,r.wear,r.fin].join(' ').toLowerCase().includes(s)});el('historyRows').innerHTML=hist.slice(0,250).map(function(r){return '<tr><td>'+fmtDate(r.date)+'</td><td><span class="pill">'+esc(r.mode)+'</span></td><td>'+esc(r.spot)+'</td><td>'+fmtDur(r.duration)+'</td><td>'+(r.waves==null?'—':r.waves)+'</td><td>'+esc(r.board||'—')+'</td><td>'+esc(r.wear||'—')+'</td><td>'+esc(r.fin||'—')+'</td></tr>'}).join('');el('historyCount').textContent='Exibindo '+Math.min(hist.length,250)+' de '+hist.length+' registros filtrados.';
 var sv=rows.map(function(r){return r.surf}).filter(function(v){return v!==null&&v>=0}),wv=rows.map(function(r){return r.water}).filter(function(v){return v!==null&&v>0});
 el('surfAvg').textContent=sv.length?(sv.reduce(function(a,b){return a+b},0)/sv.length).toFixed(2).replace('.',',')+' m':'—';
-el('surfMax').textContent=sv.length?Math.max.apply(null,sv).toFixed(1).replace('.',',')+' m':'—';
 el('surfCount').textContent=sv.length+' sessões com altura registrada';
 el('waterAvg').textContent=wv.length?(wv.reduce(function(a,b){return a+b},0)/wv.length).toFixed(1).replace('.',',')+' °C':'—';
-el('waterRange').textContent=wv.length?Math.min.apply(null,wv).toFixed(1).replace('.',',')+'° / '+Math.max.apply(null,wv).toFixed(1).replace('.',',')+'°':'—';
 el('waterCount').textContent=wv.length+' sessões com temperatura';
 var bins=[['Até 0,5 m',0],['0,6–1,0 m',0],['1,1–1,5 m',0],['1,6–2,0 m',0],['Acima de 2,0 m',0]];
 sv.forEach(function(v){if(v<=0.5)bins[0][1]++;else if(v<=1)bins[1][1]++;else if(v<=1.5)bins[2][1]++;else if(v<=2)bins[3][1]++;else bins[4][1]++});
