@@ -111,10 +111,8 @@
 </section>
 <section id="effort" class="view">
 <div class="metrics">
-<div class="metric"><div class="label">FC MÉDIA DAS SESSÕES</div><div class="value" id="fcAvg">—</div><div class="sub" id="fcCount">sessões com FC registrada</div></div>
-<div class="metric"><div class="label">MENOR FC MÉDIA DE SESSÃO</div><div class="value" id="fcMin">—</div><div class="sub">entre as sessões filtradas</div></div>
-<div class="metric"><div class="label">MAIOR FC MÉDIA DE SESSÃO</div><div class="value" id="fcMax">—</div><div class="sub">entre as sessões filtradas</div></div>
-<div class="metric"><div class="label">DURAÇÃO MÉDIA COM FC</div><div class="value" id="fcDuration">—</div><div class="sub">somente sessões com FC</div></div>
+<div class="metric"><div class="label">FREQUÊNCIA CARDÍACA MÉDIA</div><div class="value" id="fcAvg">—</div><div class="sub" id="fcCount">sessões com FC registrada</div></div>
+<div class="metric"><div class="label">TEMPO MÉDIO DE SURF</div><div class="value" id="fcDuration">—</div><div class="sub" id="surfDurationCount">sessões com duração registrada</div></div>
 </div>
 <div class="grid2">
 <article class="panel"><h3>Frequência cardíaca por praia</h3><p class="hint">FC média por local; entre parênteses, quantidade de sessões usadas.</p><div id="fcSpots"></div></article>
@@ -480,9 +478,9 @@ if(validWm.length){
 var fcr=rows.filter(function(r){return r.fc!==null&&r.fc>0});
 el('fcCount').textContent=fcr.length+' sessões com FC registrada';
 el('fcAvg').textContent=fcr.length?(fcr.reduce(function(a,r){return a+r.fc},0)/fcr.length).toFixed(0)+' bpm':'—';
-el('fcMin').textContent=fcr.length?Math.min.apply(null,fcr.map(function(r){return r.fc})).toFixed(0)+' bpm':'—';
-el('fcMax').textContent=fcr.length?Math.max.apply(null,fcr.map(function(r){return r.fc})).toFixed(0)+' bpm':'—';
-el('fcDuration').textContent=fcr.length?fmtDur(fcr.reduce(function(a,r){return a+r.duration},0)/fcr.length):'—';
+var durationRows=rows.filter(function(r){return r.duration>0;});
+el('fcDuration').textContent=durationRows.length?fmtDur(durationRows.reduce(function(a,r){return a+r.duration},0)/durationRows.length):'—';
+el('surfDurationCount').textContent=durationRows.length+' sessões com duração registrada';
 var bySpot={};fcr.forEach(function(r){var x=bySpot[r.spot]||(bySpot[r.spot]={name:r.spot,sum:0,n:0});x.sum+=r.fc;x.n++});
 el('fcSpots').innerHTML=averageRanks(Object.values(bySpot).filter(function(x){return x.n>=2}));
 var surfGroups=[{name:'Até 0,5 m',min:0,max:0.5,sum:0,n:0},{name:'0,6–1,0 m',min:0.5,max:1,sum:0,n:0},{name:'1,1–1,5 m',min:1,max:1.5,sum:0,n:0},{name:'1,6–2,0 m',min:1.5,max:2,sum:0,n:0},{name:'Acima de 2,0 m',min:2,max:Infinity,sum:0,n:0}];
