@@ -529,8 +529,17 @@ el('fcWater').innerHTML=crossRanks(fcWater,0,' bpm');
   el(target).innerHTML=groups.map(function(g){var avg=g.sum/g.n,pct=max>0?avg/max*100:0;return '<div class="rank"><span class="name">'+esc(g.name)+' <small class="muted">('+g.n+' sessões)</small></span><span class="track"><span class="fill" style="display:block;width:'+Math.max(2,pct)+'%"></span></span><span class="num">'+avg.toFixed(0)+' bpm</span></div>';}).join('');
  }
  renderStrokeBands('fcByStrokes',strokeFc);
- var distanceBins=[{name:'Até 1 km',min:0,max:1000},{name:'1–2 km',min:1000,max:2000},{name:'2–3 km',min:2000,max:3000},{name:'3–4 km',min:3000,max:4000},{name:'4–5 km',min:4000,max:5000},{name:'Mais de 5 km',min:5000,max:Infinity}];
- var distanceFc=distanceBins.map(function(b){var vals=fcr.filter(function(r){return r.distance!==null&&r.distance>=0&&(b.min===0?r.distance<=b.max:r.distance>b.min&&r.distance<=b.max);}).map(function(r){return r.fc;});return {name:b.name,sum:vals.reduce(function(a,v){return a+v;},0),n:vals.length};});
+ var distanceSessions=fcr.filter(function(r){return r.distance!==null&&r.distance>=0;}).sort(function(a,b){return a.distance-b.distance;});
+ var distanceFc=[];
+ if(distanceSessions.length){
+  for(var di=0;di<4;di++){
+   var dfrom=Math.floor(di*distanceSessions.length/4),dto=Math.floor((di+1)*distanceSessions.length/4);
+   if(dto<=dfrom)continue;
+   var dpart=distanceSessions.slice(dfrom,dto),dlow=dpart[0].distance/1000,dhigh=dpart[dpart.length-1].distance/1000;
+   var dlabel=dlow.toFixed(1).replace('.',',')===dhigh.toFixed(1).replace('.',',')?dlow.toFixed(1).replace('.',',')+' km':dlow.toFixed(1).replace('.',',')+'–'+dhigh.toFixed(1).replace('.',',')+' km';
+   distanceFc.push({name:dlabel,sum:dpart.reduce(function(a,r){return a+r.fc;},0),n:dpart.length});
+  }
+ }
  renderFcCorrelation('fcByDistance',distanceFc);
 
 renderPerformance(rows);
